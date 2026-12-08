@@ -153,6 +153,13 @@ npm test            # Vitest via `ng test` (jsdom), mode watch ; `npx ng test --
   couleurs n'est pas mesurable sous jsdom : il a été calculé à part (texte ≥ 4,5:1 en thème clair et sombre).
 - Pas de e2e navigateur : ils demanderaient un projet Supabase de test.
 
+## Intégration continue
+
+`.github/workflows/ci.yml` : à chaque PR et push vers `develop` / `main`, GitHub Actions lance `npm ci`, les tests
+(`ng test --no-watch`) puis le build de production (Node 22). Pour bloquer la fusion d'une PR dont la CI échoue :
+GitHub › Settings › Branches › règle sur `develop` › « Require status checks » › `test-and-build`.
+Pas encore de déploiement automatique (hébergeur du front à choisir).
+
 ## Accessibilité
 
 Lien d'évitement et focus ramené sur le contenu à chaque changement de page, `aria-live` pour les résultats, erreurs de
