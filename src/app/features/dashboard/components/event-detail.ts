@@ -16,7 +16,7 @@ import { Badge } from '../../../shared/ui/badge';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (event(); as e) {
-      <article class="card detail" aria-label="Détail de l'événement">
+      <article class="card detail" aria-label="Détail de l'événement" tabindex="-1">
         <header>
           <div>
             <app-badge>{{ typeLabels[e.eventType] }}</app-badge>
@@ -24,7 +24,9 @@ import { Badge } from '../../../shared/ui/badge';
               <app-badge>#{{ e.prNumber }}</app-badge>
             }
           </div>
-          <button type="button" class="close" aria-label="Fermer" (click)="closed.emit()">✕</button>
+          <button type="button" class="close" aria-label="Fermer le détail" (click)="closed.emit()">
+            <span aria-hidden="true">✕</span>
+          </button>
         </header>
 
         <h2>{{ e.title }}</h2>
@@ -106,14 +108,6 @@ import { Badge } from '../../../shared/ui/badge';
           <button type="button" class="btn" (click)="toggleRead.emit(e)">
             {{ e.read ? 'Marquer non lu' : 'Marquer lu' }}
           </button>
-          <button
-            type="button"
-            class="btn primary"
-            disabled
-            title="Prévu en V2 : appliquer les labels sur GitHub après validation"
-          >
-            Appliquer les labels
-          </button>
         </footer>
       </article>
     } @else {
@@ -127,10 +121,24 @@ import { Badge } from '../../../shared/ui/badge';
       margin: 0;
       padding: 0.5rem 0.75rem;
       border-radius: 8px;
-      background: #fde8e8;
-      color: #b42318;
+      background: var(--danger-bg);
+      color: var(--danger-fg);
+    }
+    :host {
+      display: block;
+      min-height: 0;
+      height: 100%;
+    }
+    /* Mobile : sans événement sélectionné, pas de bloc vide au-dessus de la liste. */
+    @media (max-width: 1100px) {
+      :host(:has(.placeholder)) {
+        display: none;
+      }
     }
     .detail {
+      max-height: 100%;
+      overflow-y: auto;
+      overscroll-behavior: contain;
       display: flex;
       flex-direction: column;
       gap: 1rem;
@@ -146,10 +154,22 @@ import { Badge } from '../../../shared/ui/badge';
       gap: 0.375rem;
     }
     .close {
+      min-width: 2.25rem;
+      min-height: 2.25rem;
       border: 0;
+      border-radius: 8px;
       background: transparent;
       color: var(--text-muted);
       font-size: 1rem;
+    }
+    .close:hover {
+      background: var(--surface-2);
+    }
+    .detail:focus {
+      outline: none;
+    }
+    .detail:focus-visible {
+      outline: 2px solid var(--primary);
     }
     h2 {
       font-size: 1.125rem;
@@ -177,11 +197,11 @@ import { Badge } from '../../../shared/ui/badge';
       border-radius: 8px;
     }
     .add {
-      color: #027a48;
+      color: var(--success-fg);
       font-weight: 600;
     }
     .del {
-      color: #b42318;
+      color: var(--danger-fg);
       font-weight: 600;
     }
     .analysis {
@@ -197,7 +217,7 @@ import { Badge } from '../../../shared/ui/badge';
       font-size: 0.8125rem;
       text-transform: uppercase;
       letter-spacing: 0.04em;
-      color: var(--primary);
+      color: var(--primary-text);
     }
     .row {
       display: flex;

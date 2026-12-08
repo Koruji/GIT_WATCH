@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, inject, viewChild } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../core/services/auth.service';
 
@@ -8,6 +8,8 @@ import { AuthService } from '../core/services/auth.service';
   imports: [RouterOutlet, RouterLink, RouterLinkActive],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <a class="skip-link" href="#contenu" (click)="skipToContent($event)">Aller au contenu principal</a>
+
     <header class="top">
       <div class="bar">
         <a class="brand" routerLink="/"><span aria-hidden="true">◉</span> GitWatch</a>
@@ -29,7 +31,7 @@ import { AuthService } from '../core/services/auth.service';
       </div>
     </header>
 
-    <main>
+    <main id="contenu" tabindex="-1" #main>
       <router-outlet />
     </main>
 
@@ -48,6 +50,9 @@ import { AuthService } from '../core/services/auth.service';
     }
     main {
       flex: 1;
+    }
+    main:focus {
+      outline: none;
     }
     .top {
       position: sticky;
@@ -76,7 +81,7 @@ import { AuthService } from '../core/services/auth.service';
       text-decoration: none;
     }
     .brand span {
-      color: var(--primary);
+      color: var(--primary-text);
     }
     nav {
       display: flex;
@@ -131,4 +136,11 @@ import { AuthService } from '../core/services/auth.service';
 })
 export class PublicShell {
   protected readonly auth = inject(AuthService);
+  private readonly main = viewChild.required<ElementRef<HTMLElement>>('main');
+
+  /** Lien d'évitement : déplace le focus sur le contenu. */
+  protected skipToContent(event: Event): void {
+    event.preventDefault();
+    this.main().nativeElement.focus();
+  }
 }

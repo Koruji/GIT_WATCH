@@ -3,6 +3,7 @@ import { Injectable, computed, effect, inject, signal, untracked } from '@angula
 import { AppSettings, DEFAULT_SETTINGS } from '../models/user.model';
 import { AuthService } from './auth.service';
 import { SupabaseService } from './supabase.service';
+import { ToastService } from './toast.service';
 
 const STORAGE_KEY = 'gitwatch.settings';
 const DARK_QUERY = '(prefers-color-scheme: dark)';
@@ -16,6 +17,7 @@ const DARK_QUERY = '(prefers-color-scheme: dark)';
 export class SettingsService {
   private readonly supabase = inject(SupabaseService).client;
   private readonly auth = inject(AuthService);
+  private readonly toast = inject(ToastService);
   private readonly root = inject(DOCUMENT).documentElement;
   private readonly _settings = signal<AppSettings>(this.load());
   private readonly systemDark = signal(window.matchMedia(DARK_QUERY).matches);
@@ -51,21 +53,25 @@ export class SettingsService {
   update(patch: Partial<AppSettings>): void {
     this._settings.update((s) => ({ ...s, ...patch }));
     this.persist();
-    void this.push();
+    void this.push().then((saved) => this.confirm(saved));
   }
 
   reset(): void {
     this._settings.set(DEFAULT_SETTINGS);
     this.persist();
-    void this.push();
+    void this.push().then((saved) => this.confirm(saved));
   }
 
   private async pull(userId: string): Promise<void> {
-    const { data } = await this.supabase
+    const { data, error } = await this.supabase
       .from('user_settings')
       .select('*')
       .eq('user_id', userId)
       .maybeSingle();
+    if (error) {
+      this.toast.error('Vos réglages enregistrés n\'ont pas pu être chargés : les valeurs locales sont utilisées.');
+      return;
+    }
     if (!data) return;
     this._settings.set({
       theme: data.theme,
@@ -73,16 +79,15 @@ export class SettingsService {
       language: data.language,
       emailNotifications: data.email_notifications,
       notifyMinUrgency: data.notify_min_urgency,
-      autoRefreshSeconds: data.auto_refresh_seconds,
       unreadOnlyByDefault: data.unread_only_by_default,
     });
     this.persist();
   }
 
   /** Écrit les réglages en base (silencieux hors connexion : le cache local suffit). */
-  private async push(): Promise<void> {
+  private async push(): Promise<boolean> {
     const userId = this.auth.user()?.id;
-    if (!userId) return;
+    if (!userId) return true;
     const s = this._settings();
     const { error } = await this.supabase.from('user_settings').upsert({
       user_id: userId,
@@ -91,18 +96,26 @@ export class SettingsService {
       language: s.language,
       email_notifications: s.emailNotifications,
       notify_min_urgency: s.notifyMinUrgency,
-      auto_refresh_seconds: s.autoRefreshSeconds,
       unread_only_by_default: s.unreadOnlyByDefault,
     });
     this._saveError.set(
       error ? "Vos réglages n'ont pas pu être enregistrés en base (ils ne seront pas pris en compte par les notifications)." : null,
     );
+    return !error;
+  }
+
+  /** Popup de confirmation après chaque modification (ou d'échec, avec le détail dans la page). */
+  private confirm(saved: boolean): void {
+    if (saved) this.toast.success('Modification enregistrée et prise en compte.');
+    else this.toast.error("Modification appliquée ici, mais non enregistrée sur le serveur.");
   }
 
   private apply(): void {
     this.root.dataset['theme'] = this.resolvedTheme();
     this.root.dataset['density'] = this._settings().density;
-    this.root.lang = this._settings().language;
+    // L'interface n'est disponible qu'en français : `lang` doit décrire le contenu réel (lecteurs d'écran),
+    // pas la préférence de langue (non traduite pour l'instant).
+    this.root.lang = 'fr';
   }
 
   private persist(): void {

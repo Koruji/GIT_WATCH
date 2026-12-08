@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, inject, viewChild } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../core/services/auth.service';
 import { EventsService } from '../core/services/events.service';
@@ -9,6 +9,8 @@ import { EventsService } from '../core/services/events.service';
   imports: [RouterOutlet, RouterLink, RouterLinkActive],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <a class="skip-link" href="#contenu" (click)="skipToContent($event)">Aller au contenu principal</a>
+
     <aside class="sidebar">
       <a class="brand" routerLink="/app">
         <span class="logo" aria-hidden="true">◉</span>
@@ -53,8 +55,14 @@ import { EventsService } from '../core/services/events.service';
       }
     </aside>
 
-    <main class="content">
-      <router-outlet />
+    <main class="content" id="contenu" tabindex="-1" #main>
+      @if (auth.profileError(); as message) {
+        <p class="alert profile-error" role="alert">
+          <span>{{ message }}</span>
+          <button type="button" class="btn" (click)="auth.refresh()">Réessayer</button>
+        </p>
+      }
+      <router-outlet (activate)="focusMain()" />
     </main>
   `,
   styles: `
@@ -83,7 +91,7 @@ import { EventsService } from '../core/services/events.service';
       text-decoration: none;
     }
     .logo {
-      color: var(--primary);
+      color: var(--primary-text);
     }
     .tenant {
       display: flex;
@@ -121,7 +129,7 @@ import { EventsService } from '../core/services/events.service';
     }
     nav a.active {
       background: var(--primary-soft);
-      color: var(--primary);
+      color: var(--primary-text);
     }
     .count {
       min-width: 1.5rem;
@@ -199,6 +207,17 @@ import { EventsService } from '../core/services/events.service';
       min-width: 0;
       padding: 1.5rem 2rem;
     }
+    .content:focus {
+      outline: none;
+    }
+    .profile-error {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
     @media (max-width: 800px) {
       :host {
         grid-template-columns: 1fr;
@@ -217,6 +236,18 @@ export class Shell {
   protected readonly events = inject(EventsService);
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly main = viewChild.required<ElementRef<HTMLElement>>('main');
+
+  /** Lien d'évitement : déplace le focus sur le contenu (un simple #ancre ne le fait pas avec le routeur). */
+  protected skipToContent(event: Event): void {
+    event.preventDefault();
+    this.main().nativeElement.focus();
+  }
+
+  /** Après un changement de page, place le focus sur le contenu : les lecteurs d'écran annoncent la nouvelle page. */
+  protected focusMain(): void {
+    this.main().nativeElement.focus({ preventScroll: true });
+  }
 
   protected async logout(): Promise<void> {
     await this.auth.logout();

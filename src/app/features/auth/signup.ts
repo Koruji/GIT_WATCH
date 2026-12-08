@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { PLANS, isPlanId } from '../../core/data/plans';
@@ -46,9 +46,10 @@ import { AuthService } from '../../core/services/auth.service';
             formControlName="displayName"
             autocomplete="name"
             [attr.aria-invalid]="invalid('displayName')"
+            [attr.aria-describedby]="invalid('displayName') ? 'displayName-error' : null"
           />
           @if (invalid('displayName')) {
-            <span class="error">Saisissez votre nom.</span>
+            <span class="error" id="displayName-error">Saisissez votre nom.</span>
           }
         </div>
 
@@ -61,9 +62,10 @@ import { AuthService } from '../../core/services/auth.service';
             autocomplete="organization"
             placeholder="Votre entreprise, équipe ou projet"
             [attr.aria-invalid]="invalid('workspaceName')"
+            [attr.aria-describedby]="invalid('workspaceName') ? 'workspaceName-error' : null"
           />
           @if (invalid('workspaceName')) {
-            <span class="error">Donnez un nom à votre espace.</span>
+            <span class="error" id="workspaceName-error">Donnez un nom à votre espace.</span>
           }
         </div>
 
@@ -76,9 +78,10 @@ import { AuthService } from '../../core/services/auth.service';
             autocomplete="email"
             formControlName="email"
             [attr.aria-invalid]="invalid('email')"
+            [attr.aria-describedby]="invalid('email') ? 'email-error' : null"
           />
           @if (invalid('email')) {
-            <span class="error">Saisissez une adresse email valide.</span>
+            <span class="error" id="email-error">Saisissez une adresse email valide.</span>
           }
         </div>
 
@@ -91,9 +94,10 @@ import { AuthService } from '../../core/services/auth.service';
             autocomplete="new-password"
             formControlName="password"
             [attr.aria-invalid]="invalid('password')"
+            [attr.aria-describedby]="invalid('password') ? 'password-error' : null"
           />
           @if (invalid('password')) {
-            <span class="error">8 caractères minimum.</span>
+            <span class="error" id="password-error">8 caractères minimum.</span>
           }
         </div>
 
@@ -130,7 +134,7 @@ import { AuthService } from '../../core/services/auth.service';
       align-items: center;
       gap: 0.5rem;
       font-weight: 700;
-      color: var(--primary);
+      color: var(--primary-text);
       text-decoration: none;
     }
     h1 {
@@ -145,14 +149,14 @@ import { AuthService } from '../../core/services/auth.service';
       padding: 0.5rem 0.75rem;
       border-radius: 8px;
       background: var(--primary-soft);
-      color: var(--primary);
+      color: var(--primary-text);
     }
     .alert {
       margin: 0;
       padding: 0.625rem 0.75rem;
       border-radius: 8px;
-      background: #fde8e8;
-      color: #b42318;
+      background: var(--danger-bg);
+      color: var(--danger-fg);
     }
     .sep {
       display: flex;
@@ -179,6 +183,7 @@ import { AuthService } from '../../core/services/auth.service';
 export class Signup {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly route = inject(ActivatedRoute);
 
   protected readonly submitting = signal(false);
@@ -205,6 +210,8 @@ export class Signup {
   protected async submit(): Promise<void> {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      // Le focus va sur le premier champ en erreur : indispensable au clavier et aux lecteurs d'écran.
+      this.host.nativeElement.querySelector<HTMLElement>('input.ng-invalid')?.focus();
       return;
     }
     this.submitting.set(true);

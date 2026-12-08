@@ -41,12 +41,15 @@ const TYPE_ICONS: Record<EventType, string> = {
               [attr.aria-current]="e.id === selectedId() ? 'true' : null"
               (click)="selected.emit(e.id)"
             >
-              <span class="icon" [title]="typeLabels[e.eventType]" aria-hidden="true">{{
-                icons[e.eventType]
-              }}</span>
+              <span class="icon" aria-hidden="true">{{ icons[e.eventType] }}</span>
 
               <span class="main">
-                <span class="title">{{ e.title }}</span>
+                <span class="title">
+                  @if (!e.read) {
+                    <span class="visually-hidden">Non lu : </span>
+                  }
+                  <span class="visually-hidden">{{ typeLabels[e.eventType] }} : </span>{{ e.title }}
+                </span>
                 <span class="meta">
                   {{ e.repoFullName }} · <code>{{ e.ref }}</code> · {{ e.author.login }} ·
                   {{ e.receivedAt | timeAgo }}
@@ -76,11 +79,24 @@ const TYPE_ICONS: Record<EventType, string> = {
     }
   `,
   styles: `
+    :host {
+      display: block;
+      min-height: 0;
+      height: 100%;
+    }
     .list {
       margin: 0;
       padding: 0;
       list-style: none;
-      overflow: hidden;
+      /* La liste défile dans son cadre : on ne fait pas défiler toute la page. */
+      max-height: 100%;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    @media (max-width: 1100px) {
+      .list {
+        max-height: 70dvh;
+      }
     }
     li + li {
       border-top: 1px solid var(--border);

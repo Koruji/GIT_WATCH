@@ -67,6 +67,16 @@ export const routes: Routes = [
       },
     ],
   },
-
-  { path: '**', redirectTo: '' },
+  // --- URL inconnue : page 404 (doit rester la dernière route) ---
+  {
+    path: '**',
+    component: PublicShell,
+    children: [
+      {
+        path: '',
+        title: 'Page introuvable · GitWatch',
+        loadComponent: () => import('./features/public/not-found').then((m) => m.NotFound),
+      },
+    ],
+  },
 ];

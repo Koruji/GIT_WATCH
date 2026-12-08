@@ -54,32 +54,54 @@ interface Feedback {
 
       <div class="form-field">
         <label for="displayName">Nom affiché</label>
-        <input id="displayName" class="input" formControlName="displayName" autocomplete="name" />
+        <input
+          id="displayName"
+          class="input"
+          formControlName="displayName"
+          autocomplete="name"
+          [attr.aria-invalid]="profileForm.controls.displayName.touched && profileForm.controls.displayName.invalid"
+          [attr.aria-describedby]="profileForm.controls.displayName.touched && profileForm.controls.displayName.invalid ? 'displayName-error' : null"
+        />
         @if (profileForm.controls.displayName.touched && profileForm.controls.displayName.invalid) {
-          <span class="error">Le nom est requis.</span>
+          <span class="error" id="displayName-error">Le nom est requis.</span>
         }
       </div>
 
       @if (auth.user()?.role !== 'member') {
         <div class="form-field">
           <label for="workspaceName">Nom de l'espace de travail</label>
-          <input id="workspaceName" class="input" formControlName="workspaceName" maxlength="80" />
+          <input
+            id="workspaceName"
+            class="input"
+            formControlName="workspaceName"
+            maxlength="80"
+            [attr.aria-invalid]="profileForm.controls.workspaceName.touched && profileForm.controls.workspaceName.invalid"
+            [attr.aria-describedby]="profileForm.controls.workspaceName.touched && profileForm.controls.workspaceName.invalid ? 'workspaceName-error' : null"
+          />
           @if (profileForm.controls.workspaceName.touched && profileForm.controls.workspaceName.invalid) {
-            <span class="error">Le nom de l'espace est requis.</span>
+            <span class="error" id="workspaceName-error">Le nom de l'espace est requis.</span>
           }
         </div>
       }
 
       <div class="form-field">
         <label for="email">Email</label>
-        <input id="email" class="input" type="email" formControlName="email" autocomplete="email" />
+        <input
+          id="email"
+          class="input"
+          type="email"
+          formControlName="email"
+          autocomplete="email"
+          [attr.aria-invalid]="profileForm.controls.email.touched && profileForm.controls.email.invalid"
+          [attr.aria-describedby]="profileForm.controls.email.touched && profileForm.controls.email.invalid ? 'profile-email-error' : null"
+        />
         @if (profileForm.controls.email.touched && profileForm.controls.email.invalid) {
-          <span class="error">Adresse email invalide.</span>
+          <span class="error" id="profile-email-error">Adresse email invalide.</span>
         }
       </div>
 
       @if (profileFeedback(); as fb) {
-        <p class="feedback" [class.err]="fb.kind === 'error'" role="status">{{ fb.text }}</p>
+        <p class="feedback" [class.err]="fb.kind === 'error'" [attr.role]="fb.kind === 'error' ? 'alert' : 'status'">{{ fb.text }}</p>
       }
 
       <div class="actions">
@@ -112,9 +134,11 @@ interface Feedback {
           type="password"
           formControlName="newPassword"
           autocomplete="new-password"
+          [attr.aria-invalid]="passwordForm.controls.newPassword.touched && passwordForm.controls.newPassword.invalid"
+          [attr.aria-describedby]="passwordForm.controls.newPassword.touched && passwordForm.controls.newPassword.invalid ? 'newPassword-error' : null"
         />
         @if (passwordForm.controls.newPassword.touched && passwordForm.controls.newPassword.invalid) {
-          <span class="error">8 caractères minimum.</span>
+          <span class="error" id="newPassword-error">8 caractères minimum.</span>
         }
       </div>
 
@@ -133,7 +157,7 @@ interface Feedback {
       </div>
 
       @if (passwordFeedback(); as fb) {
-        <p class="feedback" [class.err]="fb.kind === 'error'" role="status">{{ fb.text }}</p>
+        <p class="feedback" [class.err]="fb.kind === 'error'" [attr.role]="fb.kind === 'error' ? 'alert' : 'status'">{{ fb.text }}</p>
       }
 
       <div class="actions">
@@ -219,16 +243,16 @@ interface Feedback {
       margin: 0;
       padding: 0.5rem 0.75rem;
       border-radius: 8px;
-      background: #ecfdf3;
-      color: #027a48;
+      background: var(--success-bg);
+      color: var(--success-fg);
     }
     .feedback.err {
-      background: #fde8e8;
-      color: #b42318;
+      background: var(--danger-bg);
+      color: var(--danger-fg);
     }
     .btn.danger {
-      color: #b42318;
-      border-color: #f4b4ae;
+      color: var(--danger-fg);
+      border-color: var(--danger-fg);
     }
     @media (max-width: 600px) {
       dl {

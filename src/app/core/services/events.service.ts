@@ -13,10 +13,12 @@ import {
   Urgency,
   WebhookStatus,
 } from '../models/git-event.model';
+import { toErrorMessage } from '../errors/error-message';
 import { AuthService } from './auth.service';
 import { GatewayService, AddRepositoryResult } from './gateway.service';
 import { SettingsService } from './settings.service';
 import { SupabaseService } from './supabase.service';
+import { ToastService } from './toast.service';
 
 const URGENCY_RANK: Record<Urgency, number> = { critical: 3, high: 2, medium: 1, low: 0 };
 
@@ -113,6 +115,7 @@ export class EventsService implements OnDestroy {
   private readonly auth = inject(AuthService);
   private readonly settings = inject(SettingsService);
   private readonly gateway = inject(GatewayService);
+  private readonly toast = inject(ToastService);
 
   private readonly _data = signal<readonly EventData[]>([]);
   private readonly _reads = signal<ReadonlySet<string>>(new Set());
@@ -121,10 +124,14 @@ export class EventsService implements OnDestroy {
   private readonly _selectedId = signal<string | null>(null);
   private readonly _loading = signal(false);
   private readonly _error = signal<string | null>(null);
+  private readonly _realtimeDown = signal(false);
   private channel: RealtimeChannel | null = null;
 
   readonly loading = this._loading.asReadonly();
+  /** Erreur de chargement (affichée en ligne avec « Réessayer »). Les échecs d'action passent par les toasts. */
   readonly error = this._error.asReadonly();
+  /** true quand la connexion temps réel est coupée : la liste peut être en retard. */
+  readonly realtimeDown = this._realtimeDown.asReadonly();
   readonly repositories = this._repositories.asReadonly();
   readonly filters = this._filters.asReadonly();
 
@@ -233,7 +240,7 @@ export class EventsService implements OnDestroy {
       : await this.supabase.from('event_reads').delete().eq('user_id', userId).eq('event_id', id);
     if (error) {
       this.setReads((s) => (read ? s.delete(id) : s.add(id))); // annulation de la mise à jour optimiste
-      this._error.set('Impossible de mettre à jour l\'état lu / non lu.');
+      this.toast.error(toErrorMessage(error, "Impossible de mettre à jour l'état lu / non lu."));
     }
   }
 
@@ -247,7 +254,7 @@ export class EventsService implements OnDestroy {
       .insert(unread.map((e) => ({ user_id: userId, event_id: e.id })));
     if (error) {
       this.setReads((s) => unread.forEach((e) => s.delete(e.id)));
-      this._error.set('Impossible de tout marquer comme lu.');
+      this.toast.error(toErrorMessage(error, 'Impossible de tout marquer comme lu.'));
     }
   }
 
@@ -275,7 +282,7 @@ export class EventsService implements OnDestroy {
     const { error } = await this.supabase.from('repositories').update({ active }).eq('id', id);
     if (error) {
       this.patchRepository(id, repo.active);
-      this._error.set('Impossible de modifier ce dépôt (droits insuffisants ?).');
+      this.toast.error(toErrorMessage(error, 'Impossible de modifier ce dépôt.'));
     }
   }
 
@@ -286,9 +293,11 @@ export class EventsService implements OnDestroy {
 
   private stop(): void {
     if (this.channel) {
-      void this.supabase.removeChannel(this.channel);
-      this.channel = null;
+      const channel = this.channel;
+      this.channel = null; // avant removeChannel : le statut CLOSED qui suit n'est pas une panne
+      void this.supabase.removeChannel(channel);
     }
+    this._realtimeDown.set(false);
     this._data.set([]);
     this._reads.set(new Set());
     this._repositories.set([]);
@@ -310,7 +319,8 @@ export class EventsService implements OnDestroy {
       this.supabase.from('event_reads').select('event_id').eq('user_id', userId),
     ]);
     if (events.error || repos.error || reads.error) {
-      this._error.set('Impossible de charger les données. Vérifiez votre connexion.');
+      const failure = events.error ?? repos.error ?? reads.error;
+      this._error.set(toErrorMessage(failure, 'Impossible de charger les données. Vérifiez votre connexion.'));
     } else {
       this._data.set(events.data.map(toEvent));
       this._repositories.set(repos.data.map(toRepository));
@@ -322,7 +332,7 @@ export class EventsService implements OnDestroy {
   /** Realtime : la RLS s'applique, on ne reçoit que les lignes de ses tenants. */
   private subscribe(): void {
     if (this.channel) return;
-    this.channel = this.supabase
+    const channel = this.supabase
       .channel('gitwatch-live')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'events' }, (payload) => {
         if (payload.eventType === 'DELETE') {
@@ -342,16 +352,34 @@ export class EventsService implements OnDestroy {
           list.map((r) => (r.id === row.id ? toRepository(row) : r)),
         );
       })
-      .subscribe();
+      .subscribe((status) => this.onChannelStatus(channel, status));
+    this.channel = channel;
+  }
+
+  /** Surveille la connexion temps réel : bandeau d'alerte si elle tombe, rechargement au retour. */
+  private onChannelStatus(channel: RealtimeChannel, status: string): void {
+    if (this.channel !== channel) return; // canal fermé volontairement ou obsolète
+    if (status === 'SUBSCRIBED') {
+      if (this._realtimeDown()) {
+        this._realtimeDown.set(false);
+        void this.reload(); // rattrape les événements manqués pendant la coupure
+      }
+    } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+      this._realtimeDown.set(true);
+    }
   }
 
   /** Recharge un événement avec son analyse (le payload Realtime n'inclut pas les jointures). */
   private async refreshEvent(id: string): Promise<void> {
-    const { data } = await this.supabase
+    const { data, error } = await this.supabase
       .from('events')
       .select(EVENT_SELECT)
       .eq('id', id)
       .maybeSingle<EventRow>();
+    if (error) {
+      this.toast.error(toErrorMessage(error, "Impossible d'actualiser un événement."));
+      return;
+    }
     if (!data) return;
     const next = toEvent(data);
     this._data.update((list) =>

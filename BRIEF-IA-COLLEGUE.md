@@ -249,7 +249,7 @@ Côté front, le bouton « Relancer l'analyse » n'est actif que pour un événe
 
 - **Réglages d'analyse IA** (optionnel) : table `tenant_settings` (urgence minimale à notifier, langue des résumés…), **à valider avec l'équipe**. N8N la lirait → il faudrait alors ajouter `select` à `n8n_worker` via migration.
 - **Notifications e-mail** : voir §7.1 (contrat prêt, migration `email_notifications`).
-- **GitHub App** pour créer les webhooks automatiquement et appliquer des labels (« Appliquer les labels » est désactivé côté front, prévu en V2).
+- **GitHub App** pour créer les webhooks automatiquement (le bouton « Appliquer les labels » a été retiré du front : abandonné).
 
 ## 10. Ce que le front attend (contrat d'affichage)
 

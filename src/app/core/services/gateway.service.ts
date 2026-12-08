@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { environment } from '../../../environments/environment';
+import { SERVER_DOWN_MESSAGE } from '../errors/error-message';
 import { SupabaseService } from './supabase.service';
 
 /** Instructions à recopier dans GitHub (Settings › Webhooks). Le secret n'est affiché qu'une fois. */
@@ -21,8 +22,6 @@ export interface AddRepositoryResult {
   readonly repository: CreatedRepository;
   readonly webhook: WebhookSetup;
 }
-
-const UNAVAILABLE_MESSAGE = 'Le service est momentanément indisponible. Réessayez dans quelques minutes.';
 
 /** Appels à la Gateway (écritures que la RLS interdit au client), authentifiés par le JWT Supabase. */
 @Injectable({ providedIn: 'root' })
@@ -59,16 +58,22 @@ export class GatewayService {
         signal: AbortSignal.timeout(60_000),
       });
     } catch {
-      throw new Error(UNAVAILABLE_MESSAGE);
+      throw new Error(SERVER_DOWN_MESSAGE);
     }
 
     const payload: unknown = await response.json().catch(() => null);
     if (!response.ok) {
       const message = (payload as { message?: unknown } | null)?.message;
-      throw new Error(
-        typeof message === 'string' && response.status < 500 ? message : UNAVAILABLE_MESSAGE,
-      );
+      throw new Error(this.messageFor(response.status, message));
     }
     return payload as T;
+  }
+
+  /** Message de la Gateway pour une erreur de saisie (4xx) ; message générique pour tout le reste. */
+  private messageFor(status: number, message: unknown): string {
+    if (status === 401) return 'Votre session a expiré. Reconnectez-vous.';
+    if (status === 429) return 'Trop de tentatives. Patientez un instant avant de réessayer.';
+    if (status < 500 && typeof message === 'string' && message) return message;
+    return SERVER_DOWN_MESSAGE;
   }
 }

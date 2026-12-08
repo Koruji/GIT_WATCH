@@ -89,9 +89,9 @@ après le `ping` de GitHub.
 
 ## Paramètres
 
-Thème (clair / sombre / système), densité de la liste et filtre « non lus » par défaut sont **appliqués**.
-Langue, seuil de notification et actualisation automatique sont **enregistrés** mais sans effet tant que
-l'i18n, N8N et le temps réel ne sont pas branchés. Stockage : table `user_settings` (cache `localStorage`, clé `gitwatch.settings`, pour éviter un flash de thème).
+Thème (clair / sombre / système), densité de la liste, filtre « non lus » par défaut et notifications e-mail
+(activation + seuil d'urgence, lus par N8N) sont **appliqués**. La langue est **enregistrée** mais sans effet tant que
+la traduction n'existe pas. Chaque modification affiche une popup de confirmation (ou d'échec). Stockage : table `user_settings` (cache `localStorage`, clé `gitwatch.settings`, pour éviter un flash de thème).
 
 ## Données affichées ↔ base de données
 
@@ -112,15 +112,59 @@ l'i18n, N8N et le temps réel ne sont pas branchés. Stockage : table `user_sett
 
 ## Limites actuelles
 
-- **Plan par tenant** : la migration `20261208000000_tenant_plan.sql` ajoute `tenants.plan`, mais tant qu'elle n'est pas
-  appliquée et lue par la Gateway, la limite de dépôts est la même pour tous (offre Free). Le front n'affiche pas
-  de compteur « n / limite » ; un dépassement renvoie l'erreur `PLAN_LIMIT` de la Gateway.
-- **Notifications e-mail** : les réglages (`email_notifications`, `notify_min_urgency`) sont enregistrés et la migration
-  `email_notifications` prépare les fonctions SQL lues par N8N ; l'envoi lui-même est à construire côté N8N
-  (contrat dans `BRIEF-IA-COLLEGUE.md` §7.1).
-- « Appliquer les labels » reste désactivé (prévu en V2).
+- **Plan par tenant** : la migration `20261208000000_tenant_plan.sql` est **appliquée sur Supabase** (`tenants.plan`).
+  Reste à confirmer côté Gateway qu'elle lit cette colonne (sinon la limite de dépôts est la même pour tous). Le front
+  n'affiche pas de compteur « n / limite » ; un dépassement renvoie l'erreur `PLAN_LIMIT` de la Gateway.
+- **Notifications e-mail** : opérationnelles (envoi par N8N via `claim_event_notification`, réception confirmée ;
+  contrat dans `BRIEF-IA-COLLEGUE.md` §7.1).
 - Le webhook GitHub n'est pas créé automatiquement (token personnel ou GitHub App prévus).
 - Le dashboard charge les 200 derniers événements (pas encore de pagination).
 - Le temps réel suppose que `events`, `analyses` et `repositories` sont dans la publication `supabase_realtime`
   (migrations `init` et `realtime_repositories`).
-- Pas encore de tests automatisés (unitaires ou e2e).
+- Pas de test e2e navigateur réel (voir « Tests » : les tests fonctionnels simulent le réseau). La mise en page
+  (défilement interne de la liste, détail au-dessus de la liste en mobile) n'est pas couverte par les tests : jsdom ne
+  calcule pas la mise en page, à vérifier à l'œil.
+- Fonctionnalités affichées mais non branchées : voir la section suivante.
+
+## Fonctionnalités affichées mais non branchées
+
+| Où | Ce que voit l'utilisateur | État réel |
+|---|---|---|
+| Paramètres › Dashboard | « Actualisation automatique » (30 s, 1 min, 5 min) | Valeur enregistrée, **jamais lue** : le dashboard se met à jour par Realtime, aucun minuteur n'est branché. |
+| Paramètres › Langue | Français / English | Valeur enregistrée, **aucune traduction** (l'interface reste en français) : la traduction est prévue sur une branche dédiée. |
+| Page Tarifs / inscription | Plans Free / Pro / Team, prix, `?plan=` | Affichage seul : le plan choisi n'est ni enregistré ni facturé ; `tenants.plan` vaut `free` pour tous. Les quotas affichés (20 dépôts, 2 000 analyses…) ne sont pas appliqués par le front. |
+| Dépôts | Texte « supprimer le dépôt puis le recréer » (secret perdu) | **Aucun bouton de suppression** dans l'interface. |
+| Dépôts | Statut du webhook | Affiché seulement ; mis à jour par la Gateway, pas de bouton « tester / revérifier ». |
+| Profil | Rôles `admin` / `member` | Pris en compte pour le renommage de l'espace, mais **aucune invitation** de collègues : 1 compte = 1 tenant. |
+| Modèle | `GitAuthor.avatarUrl`, interface `Tenant` | Définis, jamais utilisés. |
+
+## Tests
+
+```bash
+npm test            # Vitest via `ng test` (jsdom), mode watch ; `npx ng test --no-watch` pour un passage unique
+```
+
+- **Unitaires** (`*.spec.ts` à côté du code) : services (`AuthService`, `EventsService`, `GatewayService`,
+  `SettingsService`, `ToastService`), guards, pipe, utilitaire de messages d'erreur.
+- **Fonctionnels** (`*.functional.spec.ts`) : vrais composants + vrais services, seul le réseau est simulé
+  (`src/testing/fake-supabase.ts`). Parcours : dashboard (chargement, filtre, détail, relance, erreurs, temps réel),
+  connexion / inscription, dépôts (ajout, secret du webhook, erreurs), profil, réglages, coque applicative, 404.
+- **Accessibilité** (`src/app/accessibility.spec.ts`) : audit axe-core (WCAG 2.x A/AA) de chaque page. Le contraste des
+  couleurs n'est pas mesurable sous jsdom : il a été calculé à part (texte ≥ 4,5:1 en thème clair et sombre).
+- Pas de e2e navigateur : ils demanderaient un projet Supabase de test.
+
+## Accessibilité
+
+Lien d'évitement et focus ramené sur le contenu à chaque changement de page, `aria-live` pour les résultats, erreurs de
+formulaire reliées aux champs (`aria-describedby`, focus sur le premier champ invalide), états « non lu » et type
+d'événement annoncés dans la liste, cibles tactiles ≥ 44 px, `prefers-reduced-motion`, `<html lang="fr">`.
+
+## Gestion des erreurs
+
+- Chargement : bandeau en ligne avec « Réessayer » (dashboard, dépôts) ; bandeau « temps réel interrompu » avec rechargement
+  automatique au retour de la connexion ; erreur de profil / d'espace dans la coque applicative.
+- Actions (lu / non lu, activer un dépôt, réglages, copie) : notification (`ToastService`) + annulation de la mise à jour
+  optimiste.
+- Formulaires : alerte en ligne avec le message de la Gateway / Supabase traduit (`toErrorMessage` : session expirée, droits
+  insuffisants, trop de tentatives, service indisponible, hors ligne). Aucun message technique n'est affiché.
+- Filets de sécurité : `GlobalErrorHandler` (erreur inattendue), échec de chargement d'une page (navigation), page 404.
