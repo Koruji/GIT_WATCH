@@ -118,7 +118,6 @@ l'i18n, N8N et le temps réel ne sont pas branchés. Stockage : table `user_sett
 - « Appliquer les labels » reste désactivé (prévu en V2).
 - Le webhook GitHub n'est pas créé automatiquement (token personnel ou GitHub App prévus).
 - Le dashboard charge les 200 derniers événements (pas encore de pagination).
-- Le temps réel suppose que `events` et `analyses` sont dans la publication `supabase_realtime` (migration init).
-  `repositories` n'y est **pas** : le front écoute ses UPDATE, mais le statut du webhook ne se met à jour en direct
-  qu'après ajout de la table à la publication (nouvelle migration) ; sinon, rechargez la page.
+- Le temps réel suppose que `events`, `analyses` et `repositories` sont dans la publication `supabase_realtime`
+  (migrations `init` et `realtime_repositories`).
 - Pas encore de tests automatisés (unitaires ou e2e).
