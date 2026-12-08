@@ -24,6 +24,10 @@ const checkedOf = (event: Event): boolean => (event.target as HTMLInputElement).
       <button type="button" class="btn" (click)="settings.reset()">Réinitialiser</button>
     </header>
 
+    @if (settings.saveError(); as message) {
+      <p class="save-error" role="alert">{{ message }}</p>
+    }
+
     <section class="card section" aria-labelledby="h-appearance">
       <h2 id="h-appearance">Apparence</h2>
 
@@ -144,6 +148,13 @@ const checkedOf = (event: Event): boolean => (event.target as HTMLInputElement).
     </section>
   `,
   styles: `
+    .save-error {
+      margin: 0;
+      padding: 0.625rem 0.75rem;
+      border-radius: 8px;
+      background: #fde8e8;
+      color: #b42318;
+    }
     :host {
       display: flex;
       flex-direction: column;

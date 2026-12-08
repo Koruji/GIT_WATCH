@@ -19,8 +19,11 @@ export class SettingsService {
   private readonly root = inject(DOCUMENT).documentElement;
   private readonly _settings = signal<AppSettings>(this.load());
   private readonly systemDark = signal(window.matchMedia(DARK_QUERY).matches);
+  private readonly _saveError = signal<string | null>(null);
 
   readonly settings = this._settings.asReadonly();
+  /** Message affiché si l'écriture en base échoue (le cache local, lui, est bien mis à jour). */
+  readonly saveError = this._saveError.asReadonly();
   readonly resolvedTheme = computed<'light' | 'dark'>(() => {
     const { theme } = this._settings();
     return theme === 'system' ? (this.systemDark() ? 'dark' : 'light') : theme;
@@ -81,7 +84,7 @@ export class SettingsService {
     const userId = this.auth.user()?.id;
     if (!userId) return;
     const s = this._settings();
-    await this.supabase.from('user_settings').upsert({
+    const { error } = await this.supabase.from('user_settings').upsert({
       user_id: userId,
       theme: s.theme,
       density: s.density,
@@ -91,6 +94,9 @@ export class SettingsService {
       auto_refresh_seconds: s.autoRefreshSeconds,
       unread_only_by_default: s.unreadOnlyByDefault,
     });
+    this._saveError.set(
+      error ? "Vos réglages n'ont pas pu être enregistrés en base (ils ne seront pas pris en compte par les notifications)." : null,
+    );
   }
 
   private apply(): void {

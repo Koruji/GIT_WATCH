@@ -187,6 +187,24 @@ Workflow type :
 
 Conseils de prompt : demander la catégorie **et** l'urgence comme deux axes indépendants (un `docs` peut être `high` ; un `bug` peut être `low`) ; `critical` réservé aux failles de sécurité / pannes en prod ; résumé factuel, sans inventer ce qui n'est pas dans l'événement.
 
+### 7.1 Notifications e-mail (après l'analyse)
+
+N8N **n'a pas** accès à `auth.users` ni à `user_settings` : il passe par deux fonctions SQL (migration `20261208200000_email_notifications.sql`), exécutables par `n8n_worker` uniquement (pas par le front).
+
+Après l'écriture de l'analyse (étape 5) :
+
+```sql
+select * from public.claim_event_notification('<event_id>');
+```
+
+- La fonction marque l'analyse comme notifiée (`analyses.notified_at`) **de façon atomique** : si le workflow est rejoué, le 2e appel renvoie **0 ligne** (pas de doublon d'e-mail).
+- Elle renvoie **une ligne par destinataire** : membres du tenant avec e-mail confirmé, `email_notifications = true` et `notify_min_urgency` ≤ urgence de l'analyse (ordre `low < medium < high < critical`).
+- Colonnes : `email`, `display_name`, `repo_full_name`, `event_type`, `ref`, `title`, `url`, `author_login`, `category`, `urgency`, `labels`, `summary`.
+- **0 ligne = ne rien envoyer** (seuil non atteint, notifications coupées, ou déjà notifié).
+- Si l'envoi échoue (SMTP/API indisponible) : `select public.release_event_notification('<event_id>');` pour pouvoir réessayer ensuite.
+- Le fournisseur d'e-mail (SMTP, Resend, Brevo…) et ses identifiants restent **uniquement dans les credentials N8N**. À décider ensemble.
+- Contenu suggéré : objet `[GitWatch] <urgence> · <repo> : <title>`, résumé, catégorie, labels, lien `url` vers GitHub, lien vers le dashboard. Ne jamais inclure le `payload` brut.
+
 ## 8. Tâche à concevoir : ajout d'un dépôt depuis l'interface
 
 Aujourd'hui, la création d'un dépôt + de son secret passe uniquement par `service_role`. Le front a un bouton « + Ajouter un dépôt » **désactivé** en attendant. Proposition à valider avec l'équipe :
@@ -230,7 +248,7 @@ Côté front, le bouton « Relancer l'analyse » n'est actif que pour un événe
 ## 9. Évolutions prévues (non démarrées)
 
 - **Réglages d'analyse IA** (optionnel) : table `tenant_settings` (urgence minimale à notifier, langue des résumés…), **à valider avec l'équipe**. N8N la lirait → il faudrait alors ajouter `select` à `n8n_worker` via migration.
-- **Notifications e-mail** : côté N8N, selon `user_settings.notify_min_urgency` et `email_notifications` (ajouter les droits de lecture nécessaires via migration).
+- **Notifications e-mail** : voir §7.1 (contrat prêt, migration `email_notifications`).
 - **GitHub App** pour créer les webhooks automatiquement et appliquer des labels (« Appliquer les labels » est désactivé côté front, prévu en V2).
 
 ## 10. Ce que le front attend (contrat d'affichage)
