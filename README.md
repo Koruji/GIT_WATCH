@@ -3,13 +3,20 @@
 Front d'un SaaS de surveillance de dépôts GitHub : vitrine publique, inscription, puis application.
 Modèle : **1 compte = 1 tenant** (l'espace de travail de l'utilisateur, créé à l'inscription).
 Les données viennent de **Supabase** (Auth + Postgres + Realtime), protégées par la RLS.
+Les écritures que la RLS interdit au client (ajout d'un dépôt, relance d'analyse) passent par la **Gateway**.
+Le front n'appelle **jamais N8N**.
+
+```
+Angular ──(supabase-js, RLS)──► Supabase
+   └────(JWT Supabase)────────► Gateway ──► N8N ──► LLM
+```
 
 ## Lancer
 
 ```bash
 npm install
-# renseigner l'URL et la clé *publishable* dans src/environments/environment.development.ts
-# (et environment.ts pour la prod). Jamais la clé service_role.
+# renseigner dans src/environments/environment.development.ts (et environment.ts pour la prod) :
+#   supabaseUrl, supabaseKey (clé *publishable*), gatewayUrl.  Jamais la clé service_role.
 npm start        # http://localhost:4200
 ```
 
@@ -37,7 +44,8 @@ src/app/
 │   ├── models/      types (GitEvent, Analysis, Repository, User, AppSettings…)
 │   ├── data/        plans (Free / Pro / Team)
 │   ├── guards/      authGuard, guestGuard
-│   └── services/    SupabaseService (client), AuthService, EventsService (+ Realtime), SettingsService
+│   └── services/    SupabaseService (client), AuthService, EventsService (+ Realtime), SettingsService,
+│                    GatewayService (appels authentifiés à la Gateway)
 ├── layout/          Shell (application), PublicShell (vitrine)
 ├── shared/          Badge, TimeAgoPipe
 └── features/
@@ -59,6 +67,25 @@ Supabase Auth : `signUp` (avec `display_name` et `workspace_name`, lus par le tr
 `signInWithPassword`, `signOut`, `updateUser`. La session est restaurée au démarrage ; `authGuard` et `guestGuard`
 attendent `AuthService.ready` avant de décider (pas de redirection vers `/login` à chaque F5). Le nom du tenant
 et le rôle sont lus via `tenant_members` + `tenants(name)`.
+
+Si Supabase est injoignable (projet en pause, erreur réseau ou 5xx), la connexion e-mail, l'inscription et le
+bouton GitHub affichent « Le service est momentanément indisponible » au lieu d'une page d'erreur brute. Pour GitHub,
+l'appli sonde `/auth/v1/health` avant de rediriger vers Supabase.
+
+## Gateway (écritures protégées)
+
+Appels `POST` authentifiés par `Authorization: Bearer <access_token Supabase>`, via `GatewayService`.
+URL : `gatewayUrl` dans `src/environments/`. Les erreurs renvoient `{ code, message }` (message en français,
+affiché tel quel). Contrats détaillés dans `BRIEF-IA-COLLEGUE.md` (§8).
+
+| Action dans l'interface | Appel | Notes |
+|---|---|---|
+| Dépôts › « + Ajouter un dépôt » | `POST /repositories` `{ fullName, defaultBranch? }` | Réservé aux owners/admins ; limite de dépôts par offre. Renvoie l'URL du webhook et son **secret, affiché une seule fois**. |
+| Détail d'un événement › « Relancer l'analyse » | `POST /events/:id/retry` | Actif seulement pour un événement en échec (`failed`). |
+
+Le webhook GitHub se crée **à la main** pour l'instant (Settings › Webhooks du dépôt : URL, `application/json`,
+secret, événements Push / Pull requests / Branch or tag creation). Le statut du webhook passe de `pending` à `ok`
+après le `ping` de GitHub.
 
 ## Paramètres
 
@@ -85,6 +112,13 @@ l'i18n, N8N et le temps réel ne sont pas branchés. Stockage : table `user_sett
 
 ## Limites actuelles
 
-- « Relancer l'analyse » et « Ajouter un dépôt » sont désactivés : le front n'écrit pas dans `events` ni `repositories`
-  (création de dépôt prévue via la Gateway, tâche 2).
-- Le temps réel suppose que `events` et `analyses` sont bien dans la publication `supabase_realtime` (migration init).
+- **Plan par tenant** : la migration `20261208000000_tenant_plan.sql` ajoute `tenants.plan`, mais tant qu'elle n'est pas
+  appliquée et lue par la Gateway, la limite de dépôts est la même pour tous (offre Free). Le front n'affiche pas
+  de compteur « n / limite » ; un dépassement renvoie l'erreur `PLAN_LIMIT` de la Gateway.
+- « Appliquer les labels » reste désactivé (prévu en V2).
+- Le webhook GitHub n'est pas créé automatiquement (token personnel ou GitHub App prévus).
+- Le dashboard charge les 200 derniers événements (pas encore de pagination).
+- Le temps réel suppose que `events` et `analyses` sont dans la publication `supabase_realtime` (migration init).
+  `repositories` n'y est **pas** : le front écoute ses UPDATE, mais le statut du webhook ne se met à jour en direct
+  qu'après ajout de la table à la publication (nouvelle migration) ; sinon, rechargez la page.
+- Pas encore de tests automatisés (unitaires ou e2e).
