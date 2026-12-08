@@ -1,5 +1,7 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { WebhookStatus } from '../../core/models/git-event.model';
+import { WebhookSetup } from '../../core/services/gateway.service';
 import { EventsService } from '../../core/services/events.service';
 import { TimeAgoPipe } from '../../shared/pipes/time-ago.pipe';
 import { Badge, BadgeTone } from '../../shared/ui/badge';
@@ -19,7 +21,7 @@ const WEBHOOK_TONES: Record<WebhookStatus, BadgeTone> = {
 /** Gestion des dépôts surveillés par le tenant. */
 @Component({
   selector: 'app-repositories',
-  imports: [Badge, TimeAgoPipe],
+  imports: [Badge, TimeAgoPipe, ReactiveFormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="head">
@@ -27,10 +29,75 @@ const WEBHOOK_TONES: Record<WebhookStatus, BadgeTone> = {
         <h1>Dépôts surveillés</h1>
         <p class="sub">Choisissez les dépôts dont les événements sont analysés.</p>
       </div>
-      <button type="button" class="btn primary" disabled title="Prévu : connexion GitHub (App ou token)">
+      <button type="button" class="btn primary" (click)="openForm()" [disabled]="formOpen()">
         + Ajouter un dépôt
       </button>
     </header>
+
+    @if (formOpen()) {
+      <form class="card panel" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <h2>Ajouter un dépôt</h2>
+        @if (formError(); as message) {
+          <p class="alert" role="alert">{{ message }}</p>
+        }
+        <div class="fields">
+          <div class="form-field">
+            <label for="fullName">Dépôt (propriétaire/nom)</label>
+            <input
+              id="fullName"
+              class="input"
+              formControlName="fullName"
+              placeholder="owner/repo"
+              autocomplete="off"
+              [attr.aria-invalid]="form.controls.fullName.invalid && form.controls.fullName.touched"
+            />
+            @if (form.controls.fullName.invalid && form.controls.fullName.touched) {
+              <span class="error">Format attendu : propriétaire/nom (ex. Koruji/GIT_WATCH).</span>
+            }
+          </div>
+          <div class="form-field">
+            <label for="defaultBranch">Branche par défaut</label>
+            <input id="defaultBranch" class="input" formControlName="defaultBranch" placeholder="main" />
+          </div>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn" (click)="closeForm()" [disabled]="submitting()">Annuler</button>
+          <button type="submit" class="btn primary" [disabled]="submitting()">
+            {{ submitting() ? 'Ajout en cours…' : 'Ajouter' }}
+          </button>
+        </div>
+      </form>
+    }
+
+    @if (setup(); as webhook) {
+      <section class="card panel" aria-labelledby="setup-title">
+        <h2 id="setup-title">Dernière étape : configurer le webhook sur GitHub</h2>
+        <p class="warn" role="alert">
+          Copiez le secret maintenant : il ne sera plus jamais affiché. En cas de perte, il faudra
+          supprimer le dépôt puis le recréer.
+        </p>
+        <p>Dans le dépôt GitHub : <strong>Settings › Webhooks › Add webhook</strong>, puis renseignez :</p>
+        <dl class="setup">
+          <dt>Payload URL</dt>
+          <dd><code>{{ webhook.url }}</code></dd>
+          <dt>Content type</dt>
+          <dd><code>{{ webhook.contentType }}</code></dd>
+          <dt>Secret</dt>
+          <dd><code>{{ webhook.secret }}</code></dd>
+          <dt>Événements</dt>
+          <dd>Push, Pull requests, Branch or tag creation</dd>
+        </dl>
+        <div class="actions">
+          <button type="button" class="btn" (click)="copy(webhook.url, 'url')">
+            {{ copied() === 'url' ? 'URL copiée' : "Copier l'URL" }}
+          </button>
+          <button type="button" class="btn" (click)="copy(webhook.secret, 'secret')">
+            {{ copied() === 'secret' ? 'Secret copié' : 'Copier le secret' }}
+          </button>
+          <button type="button" class="btn primary" (click)="dismissSetup()">J'ai configuré le webhook</button>
+        </div>
+      </section>
+    }
 
     @if (svc.error(); as message) {
       <p class="alert" role="alert">{{ message }}</p>
@@ -100,6 +167,55 @@ const WEBHOOK_TONES: Record<WebhookStatus, BadgeTone> = {
       margin: 0.125rem 0 0;
       color: var(--text-muted);
     }
+    .panel {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      padding: 1.25rem;
+    }
+    h2 {
+      font-size: 1.0625rem;
+    }
+    .fields {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 1rem;
+    }
+    .form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+    .form-field .error {
+      font-size: 0.8125rem;
+      color: #b42318;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 0.5rem;
+    }
+    .warn {
+      margin: 0;
+      padding: 0.625rem 0.75rem;
+      border-radius: 8px;
+      background: #fef0c7;
+      color: #93370d;
+    }
+    .setup {
+      display: grid;
+      grid-template-columns: max-content 1fr;
+      gap: 0.5rem 1rem;
+      margin: 0;
+    }
+    .setup dt {
+      color: var(--text-muted);
+    }
+    .setup dd {
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
     .table-wrap {
       overflow-x: auto;
     }
@@ -149,4 +265,53 @@ export class Repositories {
   protected readonly svc = inject(EventsService);
   protected readonly labels = WEBHOOK_LABELS;
   protected readonly tones = WEBHOOK_TONES;
+
+  private readonly fb = inject(FormBuilder);
+  protected readonly form = this.fb.nonNullable.group({
+    fullName: ['', [Validators.required, Validators.pattern(/^\s*[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\s*$/)]],
+    defaultBranch: ['main'],
+  });
+  protected readonly formOpen = signal(false);
+  protected readonly submitting = signal(false);
+  protected readonly formError = signal<string | null>(null);
+  protected readonly setup = signal<WebhookSetup | null>(null);
+  protected readonly copied = signal<'url' | 'secret' | null>(null);
+
+  protected openForm(): void {
+    this.formError.set(null);
+    this.formOpen.set(true);
+  }
+
+  protected closeForm(): void {
+    this.formOpen.set(false);
+    this.form.reset({ fullName: '', defaultBranch: 'main' });
+  }
+
+  protected async submit(): Promise<void> {
+    this.form.markAllAsTouched();
+    if (this.form.invalid || this.submitting()) return;
+    this.submitting.set(true);
+    this.formError.set(null);
+    try {
+      const { fullName, defaultBranch } = this.form.getRawValue();
+      const result = await this.svc.addRepository(fullName, defaultBranch);
+      this.setup.set(result.webhook);
+      this.closeForm();
+    } catch (e) {
+      this.formError.set(e instanceof Error ? e.message : "Impossible d'ajouter le dépôt.");
+    } finally {
+      this.submitting.set(false);
+    }
+  }
+
+  protected async copy(text: string, what: 'url' | 'secret'): Promise<void> {
+    await navigator.clipboard.writeText(text);
+    this.copied.set(what);
+  }
+
+  /** Efface le secret de la mémoire du composant. */
+  protected dismissSetup(): void {
+    this.setup.set(null);
+    this.copied.set(null);
+  }
 }

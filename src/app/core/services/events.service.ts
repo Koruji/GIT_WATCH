@@ -14,6 +14,7 @@ import {
   WebhookStatus,
 } from '../models/git-event.model';
 import { AuthService } from './auth.service';
+import { GatewayService, AddRepositoryResult } from './gateway.service';
 import { SettingsService } from './settings.service';
 import { SupabaseService } from './supabase.service';
 
@@ -111,6 +112,7 @@ export class EventsService implements OnDestroy {
   private readonly supabase = inject(SupabaseService).client;
   private readonly auth = inject(AuthService);
   private readonly settings = inject(SettingsService);
+  private readonly gateway = inject(GatewayService);
 
   private readonly _data = signal<readonly EventData[]>([]);
   private readonly _reads = signal<ReadonlySet<string>>(new Set());
@@ -247,6 +249,16 @@ export class EventsService implements OnDestroy {
       this.setReads((s) => unread.forEach((e) => s.delete(e.id)));
       this._error.set('Impossible de tout marquer comme lu.');
     }
+  }
+
+  /** Ajoute un dépôt via la Gateway ; la ligne apparaît tout de suite dans la liste. */
+  async addRepository(fullName: string, defaultBranch?: string): Promise<AddRepositoryResult> {
+    const result = await this.gateway.addRepository(fullName, defaultBranch);
+    const { repository } = result;
+    this._repositories.update((list) =>
+      [...list, { ...repository, active: true }].sort((a, b) => a.fullName.localeCompare(b.fullName)),
+    );
+    return result;
   }
 
   async toggleRepository(id: string): Promise<void> {
