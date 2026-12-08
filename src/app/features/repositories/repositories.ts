@@ -3,6 +3,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { WebhookStatus } from '../../core/models/git-event.model';
 import { WebhookSetup } from '../../core/services/gateway.service';
 import { EventsService } from '../../core/services/events.service';
+import { ToastService } from '../../core/services/toast.service';
 import { TimeAgoPipe } from '../../shared/pipes/time-ago.pipe';
 import { Badge, BadgeTone } from '../../shared/ui/badge';
 
@@ -50,9 +51,10 @@ const WEBHOOK_TONES: Record<WebhookStatus, BadgeTone> = {
               placeholder="owner/repo"
               autocomplete="off"
               [attr.aria-invalid]="form.controls.fullName.invalid && form.controls.fullName.touched"
+              [attr.aria-describedby]="form.controls.fullName.invalid && form.controls.fullName.touched ? 'fullName-error' : null"
             />
             @if (form.controls.fullName.invalid && form.controls.fullName.touched) {
-              <span class="error">Format attendu : propriétaire/nom (ex. Koruji/GIT_WATCH).</span>
+              <span class="error" id="fullName-error">Format attendu : propriétaire/nom (ex. Koruji/GIT_WATCH).</span>
             }
           </div>
           <div class="form-field">
@@ -188,7 +190,7 @@ const WEBHOOK_TONES: Record<WebhookStatus, BadgeTone> = {
     }
     .form-field .error {
       font-size: 0.8125rem;
-      color: #b42318;
+      color: var(--danger-fg);
     }
     .actions {
       display: flex;
@@ -200,8 +202,8 @@ const WEBHOOK_TONES: Record<WebhookStatus, BadgeTone> = {
       margin: 0;
       padding: 0.625rem 0.75rem;
       border-radius: 8px;
-      background: #fef0c7;
-      color: #93370d;
+      background: var(--warn-bg);
+      color: var(--warn-fg);
     }
     .setup {
       display: grid;
@@ -233,8 +235,8 @@ const WEBHOOK_TONES: Record<WebhookStatus, BadgeTone> = {
       margin: 0;
       padding: 0.625rem 0.75rem;
       border-radius: 8px;
-      background: #fde8e8;
-      color: #b42318;
+      background: var(--danger-bg);
+      color: var(--danger-fg);
     }
     th,
     td {
@@ -263,6 +265,7 @@ const WEBHOOK_TONES: Record<WebhookStatus, BadgeTone> = {
 })
 export class Repositories {
   protected readonly svc = inject(EventsService);
+  private readonly toast = inject(ToastService);
   protected readonly labels = WEBHOOK_LABELS;
   protected readonly tones = WEBHOOK_TONES;
 
@@ -305,8 +308,12 @@ export class Repositories {
   }
 
   protected async copy(text: string, what: 'url' | 'secret'): Promise<void> {
-    await navigator.clipboard.writeText(text);
-    this.copied.set(what);
+    try {
+      await navigator.clipboard.writeText(text);
+      this.copied.set(what);
+    } catch {
+      this.toast.error('Copie impossible : sélectionnez le texte et copiez-le manuellement.');
+    }
   }
 
   /** Efface le secret de la mémoire du composant. */

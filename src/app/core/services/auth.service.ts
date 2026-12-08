@@ -2,6 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Session, isAuthRetryableFetchError } from '@supabase/supabase-js';
 import { environment } from '../../../environments/environment';
 import { User, UserRole } from '../models/user.model';
+import { SERVER_DOWN_MESSAGE, toErrorMessage } from '../errors/error-message';
 import { SupabaseService } from './supabase.service';
 
 /** Résultat de l'inscription : `needsEmailConfirmation` si Supabase exige la confirmation d'e-mail. */
@@ -14,16 +15,16 @@ interface MembershipRow {
   readonly tenants: { readonly id: string; readonly name: string } | null;
 }
 
-const SERVER_DOWN_MESSAGE =
-  'Le service est momentanément indisponible. Réessayez dans quelques minutes.';
-
 /** Authentification via Supabase Auth ; profil, tenant et rôle lus par la RLS. */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly supabase = inject(SupabaseService).client;
   private readonly _user = signal<User | null>(null);
+  private readonly _profileError = signal<string | null>(null);
 
   readonly user = this._user.asReadonly();
+  /** Erreur de lecture du profil / de l'espace de travail après connexion (affichée dans l'application). */
+  readonly profileError = this._profileError.asReadonly();
   readonly isAuthenticated = computed(() => this._user() !== null);
   readonly initials = computed(() => {
     const name = this._user()?.displayName ?? '';
@@ -122,8 +123,17 @@ export class AuthService {
   }
 
   async logout(): Promise<void> {
-    await this.supabase.auth.signOut();
+    // Révocation côté serveur ; si elle échoue (réseau), on oublie au moins la session locale :
+    // l'utilisateur doit toujours pouvoir se déconnecter.
+    const result = await this.supabase.auth.signOut().catch(() => ({ error: new Error('signOut') }));
+    if (result.error) await this.supabase.auth.signOut({ scope: 'local' }).catch(() => undefined);
     this._user.set(null);
+    this._profileError.set(null);
+  }
+
+  /** Relit le profil et l'espace de travail (bouton « Réessayer » après une erreur de chargement). */
+  async refresh(): Promise<void> {
+    await this.syncUser();
   }
 
   /** Seul `display_name` est modifiable (droit `update` limité à cette colonne). */
@@ -165,6 +175,7 @@ export class AuthService {
   private async applySession(session: Session | null): Promise<void> {
     if (!session) {
       this._user.set(null);
+      this._profileError.set(null);
       return;
     }
     const [profile, membership] = await Promise.all([
@@ -176,6 +187,14 @@ export class AuthService {
         .limit(1)
         .maybeSingle<MembershipRow>(),
     ]);
+    const failure = profile.error ?? membership.error;
+    this._profileError.set(
+      failure
+        ? toErrorMessage(failure, "Impossible de charger votre profil et votre espace de travail.")
+        : !membership.data?.tenants
+          ? "Aucun espace de travail n'est associé à votre compte. Contactez le support."
+          : null,
+    );
     this._user.set({
       id: session.user.id,
       email: session.user.email ?? '',

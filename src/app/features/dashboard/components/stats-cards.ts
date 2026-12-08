@@ -73,7 +73,7 @@ export interface DashboardStats {
       font-size: 1.625rem;
     }
     .urgent .value {
-      color: #b42318;
+      color: var(--danger-fg);
     }
     .breakdown {
       grid-column: 1 / -1;

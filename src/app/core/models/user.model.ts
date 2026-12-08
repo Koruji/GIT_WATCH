@@ -18,7 +18,6 @@ export interface User {
 export type ThemeMode = 'light' | 'dark' | 'system';
 export type Density = 'comfortable' | 'compact';
 export type Language = 'fr' | 'en';
-export type RefreshInterval = 0 | 30 | 60 | 300;
 
 /** Préférences de l'interface (table `user_settings` côté base). */
 export interface AppSettings {
@@ -27,7 +26,6 @@ export interface AppSettings {
   readonly language: Language;
   readonly emailNotifications: boolean;
   readonly notifyMinUrgency: Urgency;
-  readonly autoRefreshSeconds: RefreshInterval;
   readonly unreadOnlyByDefault: boolean;
 }
 
@@ -37,7 +35,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
   language: 'fr',
   emailNotifications: true,
   notifyMinUrgency: 'high',
-  autoRefreshSeconds: 0,
   unreadOnlyByDefault: false,
 };
 

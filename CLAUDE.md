@@ -39,7 +39,7 @@ GitHub ──webhook──► Gateway (Render) ──► N8N (Render) ──► 
 
 | Chemin | Rôle |
 |---|---|
-| `app.routes.ts` | `''` et `pricing` (PublicShell) ; `login`, `signup` (guestGuard) ; `app` (Shell, authGuard) : `dashboard`, `repositories`, `profile`, `settings` ; `**` → `''` |
+| `app.routes.ts` | `''` et `pricing` (PublicShell) ; `login`, `signup` (guestGuard) ; `app` (Shell, authGuard) : `dashboard`, `repositories`, `profile`, `settings` ; `**` → page 404 (PublicShell, dernière route) |
 | `app.config.ts` | router (ancres + restauration du scroll), `provideAppInitializer` qui initialise `SettingsService` |
 | `core/models/` | `git-event.model.ts` (événements, analyses, enums), `user.model.ts` (User, AppSettings, DEFAULT_SETTINGS, ROLE_LABELS) |
 | `core/services/` | `auth.service.ts`, `events.service.ts`, `settings.service.ts` : **actuellement des mocks** (état en signals, données de `core/data/mock-data.ts`) |
@@ -71,7 +71,7 @@ Schéma `n8n` : stockage interne de N8N, rôles `n8n_user` et `n8n_worker`. Ne p
 
 - Maquette complète en Angular avec données mock : vitrine (landing, pricing), inscription (avec nom d'espace de travail), login, dashboard (stats, filtres, liste, détail, lu/non lu), dépôts, profil, réglages (thème, densité, etc.).
 - Schéma SQL, RLS, droits explicites, trigger d'inscription, rôles N8N : **testés en local** (pglite, deux configurations de droits Supabase).
-- Tests e2e de l'interface (puppeteer, 28 vérifications) sur la version mock.
+- Tests unitaires et fonctionnels (Vitest + jsdom, `npm test`), audit d'accessibilité axe-core ; voir README › Tests.
 - Briefs de déploiement N8N + Gateway pour le collègue.
 
 ## 7. TÂCHES À FAIRE (dans l'ordre)

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
@@ -30,9 +30,10 @@ const safeReturnUrl = (url: string | null): string => (url && /^\/(?!\/)/.test(u
             autocomplete="username"
             formControlName="email"
             [attr.aria-invalid]="form.controls.email.invalid && form.controls.email.touched"
+            [attr.aria-describedby]="form.controls.email.invalid && form.controls.email.touched ? 'email-error' : null"
           />
           @if (form.controls.email.touched && form.controls.email.invalid) {
-            <span class="error">Saisissez une adresse email valide.</span>
+            <span class="error" id="email-error">Saisissez une adresse email valide.</span>
           }
         </div>
 
@@ -45,9 +46,10 @@ const safeReturnUrl = (url: string | null): string => (url && /^\/(?!\/)/.test(u
             autocomplete="current-password"
             formControlName="password"
             [attr.aria-invalid]="form.controls.password.invalid && form.controls.password.touched"
+            [attr.aria-describedby]="form.controls.password.invalid && form.controls.password.touched ? 'password-error' : null"
           />
           @if (form.controls.password.touched && form.controls.password.invalid) {
-            <span class="error">8 caractères minimum.</span>
+            <span class="error" id="password-error">8 caractères minimum.</span>
           }
         </div>
 
@@ -83,7 +85,7 @@ const safeReturnUrl = (url: string | null): string => (url && /^\/(?!\/)/.test(u
       align-items: center;
       gap: 0.5rem;
       font-weight: 700;
-      color: var(--primary);
+      color: var(--primary-text);
       text-decoration: none;
     }
     h1 {
@@ -97,8 +99,8 @@ const safeReturnUrl = (url: string | null): string => (url && /^\/(?!\/)/.test(u
       margin: 0;
       padding: 0.625rem 0.75rem;
       border-radius: 8px;
-      background: #fde8e8;
-      color: #b42318;
+      background: var(--danger-bg);
+      color: var(--danger-fg);
     }
     .sep {
       display: flex;
@@ -125,6 +127,7 @@ const safeReturnUrl = (url: string | null): string => (url && /^\/(?!\/)/.test(u
 export class Login {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly route = inject(ActivatedRoute);
 
   protected readonly submitting = signal(false);
@@ -138,6 +141,8 @@ export class Login {
   protected async submit(): Promise<void> {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      // Le focus va sur le premier champ en erreur : indispensable au clavier et aux lecteurs d'écran.
+      this.host.nativeElement.querySelector<HTMLElement>('input.ng-invalid')?.focus();
       return;
     }
     this.submitting.set(true);

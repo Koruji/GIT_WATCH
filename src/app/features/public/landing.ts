@@ -131,7 +131,7 @@ interface Step {
       padding: 0.25rem 0.75rem;
       border-radius: 999px;
       background: var(--primary-soft);
-      color: var(--primary);
+      color: var(--primary-text);
       font-size: 0.8125rem;
       font-weight: 600;
     }
@@ -277,7 +277,7 @@ interface Step {
       height: 2.5rem;
       border-radius: 10px;
       background: var(--primary-soft);
-      color: var(--primary);
+      color: var(--primary-text);
       font-size: 1.25rem;
     }
     .steps {

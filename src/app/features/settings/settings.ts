@@ -3,7 +3,6 @@ import { URGENCIES, URGENCY_LABELS, Urgency } from '../../core/models/git-event.
 import {
   Density,
   Language,
-  RefreshInterval,
   ThemeMode,
 } from '../../core/models/user.model';
 import { SettingsService } from '../../core/services/settings.service';
@@ -129,22 +128,6 @@ const checkedOf = (event: Event): boolean => (event.target as HTMLInputElement).
           <small>S'applique à l'ouverture du dashboard et à « Réinitialiser » les filtres.</small>
         </span>
       </label>
-
-      <div class="form-field">
-        <label for="refresh">Actualisation automatique</label>
-        <select
-          id="refresh"
-          class="input"
-          (change)="settings.update({ autoRefreshSeconds: asRefresh(valueOf($event)) })"
-        >
-          @for (r of refreshes; track r.value) {
-            <option [value]="r.value" [selected]="s().autoRefreshSeconds === r.value">
-              {{ r.label }}
-            </option>
-          }
-        </select>
-        <span class="hint">Préférence enregistrée ; inutile tant que le temps réel n'est pas branché.</span>
-      </div>
     </section>
   `,
   styles: `
@@ -152,8 +135,8 @@ const checkedOf = (event: Event): boolean => (event.target as HTMLInputElement).
       margin: 0;
       padding: 0.625rem 0.75rem;
       border-radius: 8px;
-      background: #fde8e8;
-      color: #b42318;
+      background: var(--danger-bg);
+      color: var(--danger-fg);
     }
     :host {
       display: flex;
@@ -211,7 +194,7 @@ const checkedOf = (event: Event): boolean => (event.target as HTMLInputElement).
     .choice.on {
       border-color: var(--primary);
       background: var(--primary-soft);
-      color: var(--primary);
+      color: var(--primary-text);
       font-weight: 600;
     }
     .choice input {
@@ -258,16 +241,9 @@ export class Settings {
     { value: 'comfortable', label: 'Confortable' },
     { value: 'compact', label: 'Compacte' },
   ];
-  protected readonly refreshes: readonly { value: RefreshInterval; label: string }[] = [
-    { value: 0, label: 'Désactivée' },
-    { value: 30, label: 'Toutes les 30 secondes' },
-    { value: 60, label: 'Toutes les minutes' },
-    { value: 300, label: 'Toutes les 5 minutes' },
-  ];
 
   protected readonly valueOf = valueOf;
   protected readonly checkedOf = checkedOf;
   protected readonly asLanguage = (v: string): Language => (v === 'en' ? 'en' : 'fr');
   protected readonly asUrgency = (v: string): Urgency => v as Urgency;
-  protected readonly asRefresh = (v: string): RefreshInterval => Number(v) as RefreshInterval;
 }
