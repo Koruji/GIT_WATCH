@@ -1,5 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Session } from '@supabase/supabase-js';
+import { Session, isAuthRetryableFetchError } from '@supabase/supabase-js';
+import { environment } from '../../../environments/environment';
 import { User, UserRole } from '../models/user.model';
 import { SupabaseService } from './supabase.service';
 
@@ -12,6 +13,9 @@ interface MembershipRow {
   readonly role: UserRole;
   readonly tenants: { readonly id: string; readonly name: string } | null;
 }
+
+const SERVER_DOWN_MESSAGE =
+  'Le service est momentanément indisponible. Réessayez dans quelques minutes.';
 
 /** Authentification via Supabase Auth ; profil, tenant et rôle lus par la RLS. */
 @Injectable({ providedIn: 'root' })
@@ -53,7 +57,9 @@ export class AuthService {
 
   async login(email: string, password: string): Promise<void> {
     const { error } = await this.supabase.auth.signInWithPassword({ email, password });
-    if (error) throw new Error('Email ou mot de passe incorrect.');
+    if (error) {
+      throw new Error(this.isServerDown(error) ? SERVER_DOWN_MESSAGE : 'Email ou mot de passe incorrect.');
+    }
     await this.syncUser();
   }
 
@@ -75,19 +81,31 @@ export class AuthService {
         emailRedirectTo: window.location.origin + '/login',
       },
     });
-    if (error) throw new Error(this.signUpMessage(error.message));
+    if (error) {
+      throw new Error(this.isServerDown(error) ? SERVER_DOWN_MESSAGE : this.signUpMessage(error.message));
+    }
     if (!data.session) return { needsEmailConfirmation: true };
     await this.syncUser();
     return { needsEmailConfirmation: false };
   }
 
-  /** Connexion / inscription avec un compte GitHub. Redirige hors de l'application. */
+  /**
+   * Connexion / inscription avec un compte GitHub. Redirige hors de l'application.
+   * On récupère l'URL OAuth sans rediriger, puis on vérifie que Supabase répond : sinon le navigateur
+   * afficherait la page d'erreur brute (HTML) du serveur.
+   */
   async signInWithGitHub(): Promise<void> {
-    const { error } = await this.supabase.auth.signInWithOAuth({
+    if (!(await this.isBackendReachable())) throw new Error(SERVER_DOWN_MESSAGE);
+    const { data, error } = await this.supabase.auth.signInWithOAuth({
       provider: 'github',
-      options: { redirectTo: window.location.origin + '/app' },
+      options: { redirectTo: window.location.origin + '/app', skipBrowserRedirect: true },
     });
-    if (error) throw new Error('Connexion GitHub impossible : ' + error.message);
+    if (error || !data.url) {
+      throw new Error(
+        this.isServerDown(error) ? SERVER_DOWN_MESSAGE : 'Connexion GitHub impossible : ' + (error?.message ?? ''),
+      );
+    }
+    window.location.assign(data.url);
   }
 
   /** Renomme l'espace de travail (admins et propriétaires, colonne `name` uniquement). */
@@ -168,6 +186,24 @@ export class AuthService {
       hasPassword: (session.user.app_metadata['providers'] as string[] | undefined)?.includes('email') ?? false,
       createdAt: session.user.created_at,
     });
+  }
+
+  /** Sonde l'endpoint de santé de Supabase Auth (réponse 2xx attendue, délai max 5 s). */
+  private async isBackendReachable(): Promise<boolean> {
+    try {
+      const response = await fetch(`${environment.supabaseUrl}/auth/v1/health`, {
+        headers: { apikey: environment.supabaseKey },
+        signal: AbortSignal.timeout(5000),
+      });
+      return response.ok;
+    } catch {
+      return false;
+    }
+  }
+
+  /** Erreur réseau ou serveur (5xx) plutôt qu'une erreur de saisie de l'utilisateur. */
+  private isServerDown(error: { status?: number } | null): boolean {
+    return !!error && (isAuthRetryableFetchError(error) || (error.status ?? 0) >= 500);
   }
 
   private signUpMessage(message: string): string {
