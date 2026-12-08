@@ -86,6 +86,10 @@ import { Badge } from '../../../shared/ui/badge';
           }
         </section>
 
+        @if (retryError(); as message) {
+          <p class="retry-error" role="alert">{{ message }}</p>
+        }
+
         <footer>
           <a class="btn" [href]="e.url" target="_blank" rel="noopener noreferrer">
             Ouvrir sur GitHub ↗
@@ -93,10 +97,11 @@ import { Badge } from '../../../shared/ui/badge';
           <button
             type="button"
             class="btn"
-            disabled
-            title="Prévu : relance via la Gateway (le front n'écrit pas dans les événements)"
+            [disabled]="e.status !== 'failed' || retrying()"
+            [title]="e.status === 'failed' ? '' : 'Disponible uniquement pour une analyse en échec'"
+            (click)="retry.emit(e)"
           >
-            Relancer l'analyse
+            {{ retrying() ? 'Relance en cours…' : "Relancer l'analyse" }}
           </button>
           <button type="button" class="btn" (click)="toggleRead.emit(e)">
             {{ e.read ? 'Marquer non lu' : 'Marquer lu' }}
@@ -118,6 +123,13 @@ import { Badge } from '../../../shared/ui/badge';
     }
   `,
   styles: `
+    .retry-error {
+      margin: 0;
+      padding: 0.5rem 0.75rem;
+      border-radius: 8px;
+      background: #fde8e8;
+      color: #b42318;
+    }
     .detail {
       display: flex;
       flex-direction: column;
@@ -224,9 +236,12 @@ import { Badge } from '../../../shared/ui/badge';
 })
 export class EventDetail {
   readonly event = input<GitEvent | null>(null);
+  readonly retrying = input(false);
+  readonly retryError = input<string | null>(null);
 
   readonly closed = output<void>();
   readonly toggleRead = output<GitEvent>();
+  readonly retry = output<GitEvent>();
 
   protected readonly typeLabels = EVENT_TYPE_LABELS;
   protected readonly categoryLabels = CATEGORY_LABELS;

@@ -198,7 +198,34 @@ Aujourd'hui, la création d'un dépôt + de son secret passe uniquement par `ser
 - Elle répond avec **l'URL du webhook à configurer** et le **secret** (affiché une seule fois). Au début, la création du webhook sur GitHub est **manuelle**, puis plus tard via token personnel ou GitHub App.
 - **Interdit** : ouvrir l'insertion de `repositories` au client par la RLS.
 
-Même principe pour une éventuelle **relance d'analyse** (bouton « Relancer l'analyse », désactivé côté front) : endpoint Gateway authentifié par JWT qui remet l'événement en `pending` et redéclenche N8N. À spécifier avec l'équipe front.
+### 8.1 Contrat implémenté : `POST /repositories`
+
+Corps `{ fullName, defaultBranch? }` (`fullName` trimé, format `^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$`). `tenant_id` n'est jamais accepté : il est déduit du JWT.
+
+Réponse `201` :
+
+```json
+{
+  "repository": { "id": "uuid", "fullName": "owner/repo", "defaultBranch": "main", "webhookStatus": "pending" },
+  "webhook": { "url": "https://gitwatch-gateway.devaz.fr/webhooks/github/<id>", "secret": "…", "contentType": "application/json", "events": ["push", "pull_request", "create"] }
+}
+```
+
+Le `secret` n'est renvoyé qu'une fois (jamais relisible, jamais journalisé). Erreurs au format `{ code, message }` (message en français) : `400 INVALID_BODY`, `401 UNAUTHENTICATED`, `403 FORBIDDEN` (ni owner ni admin), `403 PLAN_LIMIT`, `409 ALREADY_EXISTS`, `500 INTERNAL`. Le front affiche `message` tel quel pour les 4xx.
+
+### 8.2 Contrat implémenté : `POST /events/:id/retry`
+
+Relance l'analyse d'un événement. `Authorization: Bearer <JWT>`, pas de corps. La Gateway vérifie que l'événement appartient à un tenant de l'utilisateur, qu'il est en `status = 'failed'` et que la limite de tentatives n'est pas atteinte, remet `status = 'pending'` (et vide `analysis_error`), puis redéclenche N8N de façon asynchrone. Réponse `202` : `{ "eventId": "uuid", "status": "pending" }`.
+
+Erreurs `{ code, message }` : `401 UNAUTHENTICATED`, `404 NOT_FOUND` (inconnu ou d'un autre tenant), `409 NOT_RETRYABLE`, `429 RETRY_LIMIT`, `500 INTERNAL`.
+
+Côté front, le bouton « Relancer l'analyse » n'est actif que pour un événement `failed` ; l'état est ensuite rafraîchi (et via Realtime).
+
+### 8.3 Décisions
+
+- **Plan par tenant** : validé. Une migration ajoutera `tenants.plan` (enum `free | pro | team`, défaut `free`, **aucun droit d'écriture pour `authenticated`**). La migration est écrite côté front/base ; la Gateway lit ensuite `tenants.plan` à la place de `TENANT_PLAN`. Limites : Free 3, Pro 20, Team illimité.
+- **Forme des erreurs** : `{ code, message }` partout, y compris sur la route webhook.
+- **CORS** : `http://localhost:4200` ; l'URL de production du front sera à ajouter à `ALLOWED_ORIGINS` et aux *Redirect URLs* Supabase.
 
 ## 9. Évolutions prévues (non démarrées)
 

@@ -261,6 +261,12 @@ export class EventsService implements OnDestroy {
     return result;
   }
 
+  /** Relance l'analyse d'un événement en échec (via la Gateway), puis recharge son état. */
+  async retryAnalysis(eventId: string): Promise<void> {
+    await this.gateway.retryEvent(eventId);
+    await this.refreshEvent(eventId);
+  }
+
   async toggleRepository(id: string): Promise<void> {
     const repo = this._repositories().find((r) => r.id === id);
     if (!repo) return;
