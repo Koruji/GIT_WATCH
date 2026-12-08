@@ -31,19 +31,30 @@ export class GatewayService {
 
   /** `POST /repositories` : l'erreur levée porte le message français renvoyé par la Gateway. */
   async addRepository(fullName: string, defaultBranch?: string): Promise<AddRepositoryResult> {
+    const body: { fullName: string; defaultBranch?: string } = { fullName: fullName.trim() };
+    if (defaultBranch?.trim()) body.defaultBranch = defaultBranch.trim();
+    return this.post<AddRepositoryResult>('/repositories', body);
+  }
+
+  /** `POST /events/:id/retry` : remet l'analyse en file (202). Réservé aux événements en échec. */
+  async retryEvent(eventId: string): Promise<void> {
+    await this.post<unknown>(`/events/${encodeURIComponent(eventId)}/retry`);
+  }
+
+  private async post<T>(path: string, body?: unknown): Promise<T> {
     const { data } = await this.supabase.auth.getSession();
     const token = data.session?.access_token;
     if (!token) throw new Error('Session expirée : reconnectez-vous.');
 
-    const body: { fullName: string; defaultBranch?: string } = { fullName: fullName.trim() };
-    if (defaultBranch?.trim()) body.defaultBranch = defaultBranch.trim();
+    const headers: Record<string, string> = { Authorization: `Bearer ${token}` };
+    if (body !== undefined) headers['Content-Type'] = 'application/json';
 
     let response: Response;
     try {
-      response = await fetch(`${environment.gatewayUrl}/repositories`, {
+      response = await fetch(`${environment.gatewayUrl}${path}`, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
+        headers,
+        body: body === undefined ? undefined : JSON.stringify(body),
         // Un service gratuit peut mettre du temps à se réveiller.
         signal: AbortSignal.timeout(60_000),
       });
@@ -58,6 +69,6 @@ export class GatewayService {
         typeof message === 'string' && response.status < 500 ? message : UNAVAILABLE_MESSAGE,
       );
     }
-    return payload as AddRepositoryResult;
+    return payload as T;
   }
 }

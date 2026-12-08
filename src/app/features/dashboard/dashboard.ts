@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { GitEvent } from '../../core/models/git-event.model';
 import { EventsService } from '../../core/services/events.service';
 import { EventDetail } from './components/event-detail';
@@ -49,7 +49,10 @@ import { StatsCards } from './components/stats-cards';
       <app-event-detail
         [event]="svc.selectedEvent()"
         (closed)="svc.select(null)"
+        [retrying]="retrying()"
+        [retryError]="retryError()"
         (toggleRead)="onToggleRead($event)"
+        (retry)="onRetry($event)"
       />
     </div>
   `,
@@ -103,6 +106,22 @@ import { StatsCards } from './components/stats-cards';
 })
 export class Dashboard {
   protected readonly svc = inject(EventsService);
+
+  protected readonly retrying = signal(false);
+  protected readonly retryError = signal<string | null>(null);
+
+  protected async onRetry(event: GitEvent): Promise<void> {
+    if (this.retrying()) return;
+    this.retrying.set(true);
+    this.retryError.set(null);
+    try {
+      await this.svc.retryAnalysis(event.id);
+    } catch (e) {
+      this.retryError.set(e instanceof Error ? e.message : "Impossible de relancer l'analyse.");
+    } finally {
+      this.retrying.set(false);
+    }
+  }
 
   protected onToggleRead(event: GitEvent): void {
     this.svc.markRead(event.id, !event.read);
