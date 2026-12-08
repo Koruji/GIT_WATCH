@@ -115,6 +115,9 @@ l'i18n, N8N et le temps réel ne sont pas branchés. Stockage : table `user_sett
 - **Plan par tenant** : la migration `20261208000000_tenant_plan.sql` ajoute `tenants.plan`, mais tant qu'elle n'est pas
   appliquée et lue par la Gateway, la limite de dépôts est la même pour tous (offre Free). Le front n'affiche pas
   de compteur « n / limite » ; un dépassement renvoie l'erreur `PLAN_LIMIT` de la Gateway.
+- **Notifications e-mail** : les réglages (`email_notifications`, `notify_min_urgency`) sont enregistrés et la migration
+  `email_notifications` prépare les fonctions SQL lues par N8N ; l'envoi lui-même est à construire côté N8N
+  (contrat dans `BRIEF-IA-COLLEGUE.md` §7.1).
 - « Appliquer les labels » reste désactivé (prévu en V2).
 - Le webhook GitHub n'est pas créé automatiquement (token personnel ou GitHub App prévus).
 - Le dashboard charge les 200 derniers événements (pas encore de pagination).
