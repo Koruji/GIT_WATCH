@@ -78,7 +78,7 @@ Fait : front branché sur Supabase (auth e-mail et GitHub, dashboard, lu/non lu,
 Reste à faire :
 - Gateway : accepter `tenantId` sur `POST /repositories` et réserver la relance aux owner/admin (brief §8).
 - Confirmer que la Gateway lit `tenants.plan` pour la limite de dépôts.
-- Création automatique du webhook GitHub (token personnel ou GitHub App) ; aujourd'hui manuelle.
+- Création automatique du webhook GitHub : front prêt (OAuth `write:repo_hook`), **Gateway à faire** (brief §8.5).
 - Suppression d'un dépôt depuis l'interface (l'écran la mentionne, aucun bouton).
 - Traduction (la langue est enregistrée mais sans effet).
 - Pagination (200 derniers événements).

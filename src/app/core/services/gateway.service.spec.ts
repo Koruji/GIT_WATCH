@@ -65,6 +65,15 @@ describe('GatewayService', () => {
     await expect(gateway.addRepository('acme/api')).rejects.toThrow(SERVER_DOWN_MESSAGE);
   });
 
+  it("n'envoie le jeton GitHub que s'il est fourni", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse(201, {}));
+    await gateway.addRepository('acme/api', undefined, undefined, 'gho_test');
+    expect(JSON.parse(fetchMock.mock.calls.at(-1)![1].body as string)).toEqual({
+      fullName: 'acme/api',
+      githubToken: 'gho_test',
+    });
+  });
+
   it('affiche le message de la Gateway pour une limite de relances (429)', async () => {
     fetchMock.mockResolvedValueOnce(
       jsonResponse(429, { code: 'RETRY_LIMIT', message: 'Limite de relances atteinte.' }),

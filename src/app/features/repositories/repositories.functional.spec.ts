@@ -26,6 +26,8 @@ describe('Repositories (parcours fonctionnel)', () => {
   const loading = signal(false);
   const error = signal<string | null>(null);
   const user = signal<User | null>(TEST_USER);
+  const githubHookToken = signal<string | null>(null);
+  const authorizeGitHubHooks = vi.fn(async () => undefined);
   const svc = {
     repositories,
     loading,
@@ -62,12 +64,14 @@ describe('Repositories (parcours fonctionnel)', () => {
     loading.set(false);
     error.set(null);
     user.set(TEST_USER);
+    githubHookToken.set(null);
+    authorizeGitHubHooks.mockClear();
     svc.addRepository.mockReset();
     svc.toggleRepository.mockReset();
     TestBed.configureTestingModule({
       providers: [
         { provide: EventsService, useValue: svc },
-        { provide: AuthService, useValue: { user } },
+        { provide: AuthService, useValue: { user, githubHookToken, authorizeGitHubHooks } },
       ],
     });
     fixture = TestBed.createComponent(Repositories);
@@ -145,6 +149,49 @@ describe('Repositories (parcours fonctionnel)', () => {
     expect(el().textContent).toContain('https://gw/webhooks/abc');
     expect(el().textContent).toContain('s3cret');
     expect(el().querySelector('form')).toBeNull(); // formulaire refermé
+  });
+
+  it("propose d'autoriser GitHub tant que ce n'est pas fait", () => {
+    click('Ajouter un dépôt');
+    fixture.detectChanges();
+    click('Autoriser GitHub');
+    expect(authorizeGitHubHooks).toHaveBeenCalledWith('/app/repositories');
+    githubHookToken.set('gho_test');
+    fixture.detectChanges();
+    expect(el().textContent).toContain('sera créé automatiquement');
+    expect(el().textContent).not.toContain('Autoriser GitHub');
+  });
+
+  it("n'affiche ni secret ni instructions quand le webhook est créé automatiquement", async () => {
+    svc.addRepository.mockResolvedValue({
+      repository: {},
+      webhook: { url: 'u', secret: 's3cret', events: [], created: true },
+    });
+    click('Ajouter un dépôt');
+    fixture.detectChanges();
+    fill('fullName', 'acme/new');
+    await submit();
+    expect(el().textContent).not.toContain('s3cret');
+    expect(TestBed.inject(ToastService).toasts().at(-1)?.message).toContain('webhook créé');
+  });
+
+  it('explique pourquoi la création automatique a échoué et garde la méthode manuelle', async () => {
+    svc.addRepository.mockResolvedValue({
+      repository: {},
+      webhook: {
+        url: 'u',
+        secret: 's3cret',
+        events: [],
+        created: false,
+        error: 'Vous n’êtes pas administrateur de ce dépôt.',
+      },
+    });
+    click('Ajouter un dépôt');
+    fixture.detectChanges();
+    fill('fullName', 'acme/new');
+    await submit();
+    expect(el().textContent).toContain('pas administrateur');
+    expect(el().textContent).toContain('s3cret');
   });
 
   it('efface le secret de la page une fois le webhook configuré', async () => {

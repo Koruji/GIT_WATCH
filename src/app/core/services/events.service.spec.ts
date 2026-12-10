@@ -17,6 +17,8 @@ describe('EventsService', () => {
   const user = signal<User | null>(null);
   const workspaces = signal([{ id: 't1', name: 'Espace de test', role: 'owner' }]);
   const gateway = { addRepository: vi.fn(), retryEvent: vi.fn() };
+  const githubHookToken = signal<string | null>(null);
+  const forgetGitHubHookToken = vi.fn();
   const settings = signal({ ...DEFAULT_SETTINGS });
 
   const ROWS = [
@@ -74,12 +76,17 @@ describe('EventsService', () => {
     user.set(null);
     workspaces.set([{ id: 't1', name: 'Espace de test', role: 'owner' }]);
     settings.set({ ...DEFAULT_SETTINGS });
+    githubHookToken.set(null);
+    forgetGitHubHookToken.mockReset();
     gateway.addRepository.mockReset();
     gateway.retryEvent.mockReset();
     TestBed.configureTestingModule({
       providers: [
         provideFakeSupabase(fake),
-        { provide: AuthService, useValue: { user, workspaces } },
+        {
+          provide: AuthService,
+          useValue: { user, workspaces, githubHookToken, forgetGitHubHookToken },
+        },
         { provide: SettingsService, useValue: { settings } },
         { provide: GatewayService, useValue: gateway },
       ],
@@ -110,10 +117,44 @@ describe('EventsService', () => {
       await signIn();
       gateway.addRepository.mockRejectedValue(new Error('stop'));
       await expect(svc.addRepository('acme/x')).rejects.toThrow('stop');
-      expect(gateway.addRepository).toHaveBeenLastCalledWith('acme/x', undefined, undefined);
+      expect(gateway.addRepository).toHaveBeenLastCalledWith(
+        'acme/x',
+        undefined,
+        undefined,
+        undefined,
+      );
       workspaces.update((list) => [...list, { id: 't2', name: 'Autre', role: 'member' }]);
       await expect(svc.addRepository('acme/x')).rejects.toThrow('stop');
-      expect(gateway.addRepository).toHaveBeenLastCalledWith('acme/x', undefined, 't1');
+      expect(gateway.addRepository).toHaveBeenLastCalledWith('acme/x', undefined, 't1', undefined);
+    });
+  });
+
+  describe('webhook automatique', () => {
+    const result = (created: boolean) => ({
+      repository: { id: 'r9', fullName: 'acme/x', defaultBranch: 'main', webhookStatus: 'pending' },
+      webhook: { url: 'u', secret: 's', contentType: 'application/json', events: [], created },
+    });
+
+    it('transmet le jeton GitHub à la Gateway et le garde si le webhook est créé', async () => {
+      await signIn();
+      githubHookToken.set('gho_test');
+      gateway.addRepository.mockResolvedValue(result(true));
+      await svc.addRepository('acme/x');
+      expect(gateway.addRepository).toHaveBeenLastCalledWith(
+        'acme/x',
+        undefined,
+        undefined,
+        'gho_test',
+      );
+      expect(forgetGitHubHookToken).not.toHaveBeenCalled();
+    });
+
+    it('oublie le jeton quand la création automatique échoue', async () => {
+      await signIn();
+      githubHookToken.set('gho_test');
+      gateway.addRepository.mockResolvedValue(result(false));
+      await svc.addRepository('acme/x');
+      expect(forgetGitHubHookToken).toHaveBeenCalled();
     });
   });
 

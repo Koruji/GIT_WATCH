@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeSupabase, provideFakeSupabase } from '../../../testing/fake-supabase';
 import { SERVER_DOWN_MESSAGE } from '../errors/error-message';
 import { AuthService } from './auth.service';
@@ -31,6 +31,7 @@ describe('AuthService', () => {
       data: [{ role: 'owner', tenants: { id: 't1', name: 'Acme' } }],
     });
     localStorage.clear();
+    sessionStorage.clear();
     TestBed.configureTestingModule({ providers: [provideFakeSupabase(fake)] });
   });
 
@@ -225,6 +226,67 @@ describe('AuthService', () => {
       vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
       await expect(auth.signInWithGitHub()).rejects.toThrow(SERVER_DOWN_MESSAGE);
       vi.unstubAllGlobals();
+    });
+  });
+
+  describe('autorisation GitHub pour les webhooks', () => {
+    const withToken = { ...SESSION, provider_token: 'gho_test' };
+    const assign = vi.fn();
+
+    beforeEach(() => {
+      assign.mockReset();
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true }));
+      vi.stubGlobal('location', { origin: 'http://localhost:4200', assign });
+      return () => vi.unstubAllGlobals();
+    });
+
+    it('relie GitHub à un compte e-mail en demandant le seul droit sur les webhooks', async () => {
+      const auth = await create(true);
+      await auth.authorizeGitHubHooks('/app/repositories');
+      expect(fake.auth.linkIdentity).toHaveBeenCalledWith({
+        provider: 'github',
+        options: {
+          scopes: 'write:repo_hook',
+          redirectTo: 'http://localhost:4200/app/repositories',
+          skipBrowserRedirect: true,
+        },
+      });
+      expect(fake.auth.signInWithOAuth).not.toHaveBeenCalled();
+      expect(assign).toHaveBeenCalled();
+    });
+
+    it('repasse par la connexion GitHub quand le compte est déjà relié', async () => {
+      const linked = {
+        user: { ...SESSION.user, app_metadata: { providers: ['email', 'github'] } },
+      };
+      fake.auth.getSession.mockResolvedValue({ data: { session: linked as never }, error: null });
+      const auth = await create();
+      await auth.authorizeGitHubHooks('/app/repositories');
+      expect(fake.auth.signInWithOAuth).toHaveBeenCalled();
+      expect(fake.auth.linkIdentity).not.toHaveBeenCalled();
+    });
+
+    it('conserve le jeton au retour de GitHub, puis l’oublie à la déconnexion', async () => {
+      sessionStorage.setItem('gitwatch.github-hook-request', 'u1');
+      fake.auth.getSession.mockResolvedValue({
+        data: { session: withToken as never },
+        error: null,
+      });
+      const auth = await create();
+      expect(auth.githubHookToken()).toBe('gho_test');
+      await auth.logout();
+      expect(auth.githubHookToken()).toBeNull();
+      expect(sessionStorage.getItem('gitwatch.github-hook-token')).toBeNull();
+    });
+
+    it('ignore le jeton d’une simple connexion GitHub ou d’un autre utilisateur', async () => {
+      sessionStorage.setItem('gitwatch.github-hook-request', 'quelqu-un-d-autre');
+      fake.auth.getSession.mockResolvedValue({
+        data: { session: withToken as never },
+        error: null,
+      });
+      const auth = await create();
+      expect(auth.githubHookToken()).toBeNull();
     });
   });
 

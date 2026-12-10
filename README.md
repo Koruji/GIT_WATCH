@@ -70,6 +70,15 @@ Un owner / admin invite une adresse e-mail depuis « Membres ». Aucun e-mail n'
 lecture seule, et garde son propre espace ; un sélecteur permet de passer de l'un à l'autre.
 Migration requise : `supabase/migrations/20261210000000_workspace_invitations.sql`.
 
+## Webhook automatique
+
+À l'ajout d'un dépôt, « Autoriser GitHub » demande le droit `write:repo_hook`. Le jeton, gardé le temps de
+l'onglet (`sessionStorage`), est transmis à la Gateway qui crée le webhook. Sans autorisation, ou en cas
+d'échec, la configuration manuelle reste affichée.
+
+Réglages Supabase requis (Authentication) : activer **Allow manual linking** (comptes créés par e-mail) et
+ajouter `http://localhost:4200/app/repositories` aux *Redirect URLs*.
+
 ## Authentification
 
 Supabase Auth, par e-mail ou avec un compte GitHub (« Continuer avec GitHub »). E-mail : `signUp` (avec `display_name` et `workspace_name`, lus par le trigger `handle_new_user`),

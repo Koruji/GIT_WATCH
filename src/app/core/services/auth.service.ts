@@ -10,6 +10,17 @@ export interface SignUpResult {
   readonly needsEmailConfirmation: boolean;
 }
 
+/** Droit GitHub minimal pour créer un webhook sur un dépôt. */
+const HOOK_SCOPE = 'write:repo_hook';
+/** `sessionStorage` : autorisation demandée (id utilisateur), puis jeton obtenu au retour de GitHub. */
+const HOOK_REQUEST_KEY = 'gitwatch.github-hook-request';
+const HOOK_TOKEN_KEY = 'gitwatch.github-hook-token';
+
+interface HookToken {
+  readonly userId: string;
+  readonly token: string;
+}
+
 interface MembershipRow {
   readonly role: UserRole;
   readonly tenants: { readonly id: string; readonly name: string } | null;
@@ -22,12 +33,18 @@ export class AuthService {
   private readonly _user = signal<User | null>(null);
   private readonly _profileError = signal<string | null>(null);
   private readonly _workspaces = signal<readonly Workspace[]>([]);
+  private readonly _hookToken = signal<HookToken | null>(this.readHookToken());
 
   readonly user = this._user.asReadonly();
   /** Erreur de lecture du profil / de l'espace de travail après connexion (affichée dans l'application). */
   readonly profileError = this._profileError.asReadonly();
   /** Tous les espaces de l'utilisateur (le sien et ceux qu'il a rejoints). */
   readonly workspaces = this._workspaces.asReadonly();
+  /** Jeton GitHub autorisant la création de webhooks, s'il a été accordé pendant cette session. */
+  readonly githubHookToken = computed(() => {
+    const hook = this._hookToken();
+    return hook && hook.userId === this._user()?.id ? hook.token : null;
+  });
   readonly isAuthenticated = computed(() => this._user() !== null);
   readonly initials = computed(() => {
     const name = this._user()?.displayName ?? '';
@@ -118,6 +135,41 @@ export class AuthService {
     window.location.assign(data.url);
   }
 
+  /**
+   * Demande à GitHub le droit de créer des webhooks, puis revient sur `returnPath`.
+   * Un compte créé par e-mail relie d'abord son compte GitHub.
+   */
+  async authorizeGitHubHooks(returnPath: string): Promise<void> {
+    const userId = this._user()?.id;
+    if (!userId) throw new Error('Session expirée.');
+    if (!(await this.isBackendReachable())) throw new Error(SERVER_DOWN_MESSAGE);
+    const { data: session } = await this.supabase.auth.getSession();
+    const providers = session.session?.user.app_metadata['providers'] as string[] | undefined;
+    const credentials = {
+      provider: 'github' as const,
+      options: {
+        scopes: HOOK_SCOPE,
+        redirectTo: window.location.origin + returnPath,
+        skipBrowserRedirect: true,
+      },
+    };
+    const { data, error } = providers?.includes('github')
+      ? await this.supabase.auth.signInWithOAuth(credentials)
+      : await this.supabase.auth.linkIdentity(credentials);
+    if (error || !data.url) {
+      throw new Error('Autorisation GitHub impossible : ' + (error?.message ?? ''));
+    }
+    sessionStorage.setItem(HOOK_REQUEST_KEY, userId);
+    window.location.assign(data.url);
+  }
+
+  /** Oublie le jeton GitHub (déconnexion, ou jeton refusé). */
+  forgetGitHubHookToken(): void {
+    sessionStorage.removeItem(HOOK_TOKEN_KEY);
+    sessionStorage.removeItem(HOOK_REQUEST_KEY);
+    this._hookToken.set(null);
+  }
+
   /** Renomme l'espace de travail (admins et propriétaires, colonne `name` uniquement). */
   async updateWorkspaceName(name: string): Promise<void> {
     const tenantId = this._user()?.tenantId;
@@ -153,6 +205,7 @@ export class AuthService {
       .signOut()
       .catch(() => ({ error: new Error('signOut') }));
     if (result.error) await this.supabase.auth.signOut({ scope: 'local' }).catch(() => undefined);
+    this.forgetGitHubHookToken();
     this._user.set(null);
     this._workspaces.set([]);
     this._profileError.set(null);
@@ -206,6 +259,7 @@ export class AuthService {
       this._profileError.set(null);
       return;
     }
+    this.captureHookToken(session);
     const [profile, membership] = await Promise.all([
       this.supabase.from('profiles').select('display_name').eq('id', session.user.id).maybeSingle(),
       this.supabase
@@ -244,6 +298,25 @@ export class AuthService {
         false,
       createdAt: session.user.created_at,
     });
+  }
+
+  /**
+   * Au retour de GitHub, Supabase fournit le jeton une seule fois (`provider_token`). On ne le garde
+   * que si l'autorisation a été demandée par ce même utilisateur : une simple connexion GitHub
+   * fournit un jeton qui n'a pas le droit de créer des webhooks.
+   */
+  private captureHookToken(session: Session): void {
+    if (!session.provider_token) return;
+    if (sessionStorage.getItem(HOOK_REQUEST_KEY) !== session.user.id) return;
+    const hook = { userId: session.user.id, token: session.provider_token };
+    sessionStorage.removeItem(HOOK_REQUEST_KEY);
+    sessionStorage.setItem(HOOK_TOKEN_KEY, JSON.stringify(hook));
+    this._hookToken.set(hook);
+  }
+
+  private readHookToken(): HookToken | null {
+    const raw = sessionStorage.getItem(HOOK_TOKEN_KEY);
+    return raw ? (JSON.parse(raw) as HookToken) : null;
   }
 
   private workspaceKey(userId: string): string {

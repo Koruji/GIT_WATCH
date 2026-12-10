@@ -120,6 +120,12 @@ export class FakeSupabase {
     })),
     signOut: vi.fn(async (_o?: unknown): Promise<{ error: unknown }> => ({ error: null })),
     updateUser: vi.fn(async (_a: unknown): Promise<{ error: unknown }> => ({ error: null })),
+    linkIdentity: vi.fn(
+      async (_o: unknown): Promise<{ data: { url: string | null }; error: unknown }> => ({
+        data: { url: 'https://github.com/login/oauth/link' },
+        error: null,
+      }),
+    ),
     signInWithOAuth: vi.fn(
       async (_o: unknown): Promise<{ data: { url: string | null }; error: unknown }> => ({
         data: { url: 'https://github.com/login/oauth' },

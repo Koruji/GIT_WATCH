@@ -54,6 +54,19 @@
         />
       </div>
     </div>
+    @if (githubAuthorized()) {
+      <p class="hook">Le webhook sera créé automatiquement sur GitHub.</p>
+    } @else {
+      <div class="hook">
+        <span
+          >Autorisez GitWatch sur GitHub pour créer le webhook automatiquement. Sinon, vous le
+          configurerez à la main.</span
+        >
+        <button type="button" class="btn" (click)="authorizeGitHub()" [disabled]="submitting()">
+          Autoriser GitHub
+        </button>
+      </div>
+    }
     <div class="actions">
       <button type="button" class="btn" (click)="closeForm()" [disabled]="submitting()">
         Annuler
@@ -68,6 +81,9 @@
 @if (manager() && setup(); as webhook) {
   <section class="card panel" aria-labelledby="setup-title">
     <h2 id="setup-title">Dernière étape : configurer le webhook sur GitHub</h2>
+    @if (webhook.error) {
+      <p class="alert" role="alert">Création automatique impossible : {{ webhook.error }}</p>
+    }
     <p class="warn" role="alert">
       Copiez le secret maintenant : il ne sera plus jamais affiché. En cas de perte, il faudra
       supprimer le dépôt puis le recréer.
