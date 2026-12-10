@@ -79,8 +79,8 @@ export class GatewayService {
   /** Message de la Gateway pour une erreur de saisie (4xx) ; message générique pour tout le reste. */
   private messageFor(status: number, message: unknown): string {
     if (status === 401) return 'Votre session a expiré. Reconnectez-vous.';
-    if (status === 429) return 'Trop de tentatives. Patientez un instant avant de réessayer.';
     if (status < 500 && typeof message === 'string' && message) return message;
+    if (status === 429) return 'Trop de tentatives. Patientez un instant avant de réessayer.';
     return SERVER_DOWN_MESSAGE;
   }
 }
