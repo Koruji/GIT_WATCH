@@ -9,6 +9,10 @@ export interface WebhookSetup {
   readonly secret: string;
   readonly contentType: string;
   readonly events: readonly string[];
+  /** true si la Gateway a créé le webhook sur GitHub : aucune manipulation à faire. */
+  readonly created?: boolean;
+  /** Raison de l'échec de la création automatique, en français. */
+  readonly error?: string;
 }
 
 export interface CreatedRepository {
@@ -33,12 +37,17 @@ export class GatewayService {
     fullName: string,
     defaultBranch?: string,
     tenantId?: string,
+    githubToken?: string,
   ): Promise<AddRepositoryResult> {
-    const body: { fullName: string; defaultBranch?: string; tenantId?: string } = {
-      fullName: fullName.trim(),
-    };
+    const body: {
+      fullName: string;
+      defaultBranch?: string;
+      tenantId?: string;
+      githubToken?: string;
+    } = { fullName: fullName.trim() };
     if (defaultBranch?.trim()) body.defaultBranch = defaultBranch.trim();
     if (tenantId) body.tenantId = tenantId;
+    if (githubToken) body.githubToken = githubToken;
     return this.post<AddRepositoryResult>('/repositories', body);
   }
 

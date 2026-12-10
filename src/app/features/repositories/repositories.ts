@@ -35,6 +35,7 @@ export class Repositories {
   protected readonly labels = WEBHOOK_LABELS;
   protected readonly tones = WEBHOOK_TONES;
   private readonly auth = inject(AuthService);
+  protected readonly githubAuthorized = computed(() => this.auth.githubHookToken() !== null);
   /** Seuls les admins ajoutent un dépôt ou changent sa surveillance. */
   protected readonly manager = computed(() => canManage(this.auth.user()?.role));
 
@@ -70,12 +71,26 @@ export class Repositories {
     try {
       const { fullName, defaultBranch } = this.form.getRawValue();
       const result = await this.svc.addRepository(fullName, defaultBranch);
-      this.setup.set(result.webhook);
+      if (result.webhook.created) {
+        this.setup.set(null);
+        this.toast.success('Dépôt ajouté et webhook créé sur GitHub.');
+      } else {
+        this.setup.set(result.webhook);
+      }
       this.closeForm();
     } catch (e) {
       this.formError.set(e instanceof Error ? e.message : "Impossible d'ajouter le dépôt.");
     } finally {
       this.submitting.set(false);
+    }
+  }
+
+  protected async authorizeGitHub(): Promise<void> {
+    this.formError.set(null);
+    try {
+      await this.auth.authorizeGitHubHooks('/app/repositories');
+    } catch (e) {
+      this.formError.set(e instanceof Error ? e.message : 'Autorisation GitHub impossible.');
     }
   }
 

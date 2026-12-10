@@ -60,6 +60,7 @@ describe('Accessibilité (axe-core)', () => {
     user,
     profileError: signal<string | null>(null),
     initials: () => 'AL',
+    githubHookToken: () => null,
     isAuthenticated: () => true,
   };
 

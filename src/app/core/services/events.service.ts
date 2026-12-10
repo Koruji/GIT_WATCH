@@ -272,7 +272,10 @@ export class EventsService implements OnDestroy {
     const tenantId = this.tenantId();
     // Avec plusieurs espaces, la Gateway doit savoir lequel est visé.
     const target = this.auth.workspaces().length > 1 ? (tenantId ?? undefined) : undefined;
-    const result = await this.gateway.addRepository(fullName, defaultBranch, target);
+    const githubToken = this.auth.githubHookToken() ?? undefined;
+    const result = await this.gateway.addRepository(fullName, defaultBranch, target, githubToken);
+    // Création refusée par GitHub : le jeton est peut-être périmé, on proposera de réautoriser.
+    if (githubToken && result.webhook.created === false) this.auth.forgetGitHubHookToken();
     const { repository } = result;
     if (this.tenantId() !== tenantId) return result; // espace changé pendant l'ajout
     this._repositories.update((list) =>

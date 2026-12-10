@@ -262,6 +262,28 @@ Depuis les invitations, un utilisateur peut avoir plusieurs lignes dans `tenant_
 
 Tant que le point 1 n'est pas en place, un ajout de dépôt par un utilisateur multi-tenant peut échouer (champ refusé) ou viser le mauvais tenant. Les utilisateurs à un seul tenant ne sont pas concernés : le corps de la requête ne change pas pour eux.
 
+### 8.5 À faire côté Gateway : création automatique du webhook
+
+`POST /repositories` reçoit un champ optionnel `githubToken` : un jeton OAuth GitHub de l'utilisateur, avec le droit `write:repo_hook`.
+
+Après avoir créé le dépôt et son secret, si `githubToken` est présent :
+
+```
+POST https://api.github.com/repos/{owner}/{repo}/hooks
+Authorization: Bearer <githubToken>
+Accept: application/vnd.github+json
+
+{ "name": "web", "active": true, "events": ["push", "pull_request", "create"],
+  "config": { "url": "<webhook.url>", "secret": "<webhook.secret>", "content_type": "json" } }
+```
+
+La réponse `201` de la Gateway garde sa forme et ajoute dans `webhook` :
+
+- `"created": true` si GitHub a accepté. Le front n'affiche alors ni secret ni instructions.
+- `"created": false` et `"error": "<message en français>"` sinon (pas administrateur du dépôt, dépôt introuvable, jeton refusé, organisation qui bloque les applications OAuth, webhook déjà présent…). Le dépôt reste créé et le front affiche la configuration manuelle : `url` et `secret` doivent donc toujours être renvoyés.
+
+Sans `githubToken`, rien ne change. **Le jeton ne doit être ni stocké ni journalisé.**
+
 ## 9. Évolutions
 
 - **Réglages d'analyse IA** (optionnel) : table `tenant_settings` (urgence minimale à notifier, langue des résumés…), **à valider avec l'équipe**. N8N la lirait → il faudrait alors ajouter `select` à `n8n_worker` via migration.
