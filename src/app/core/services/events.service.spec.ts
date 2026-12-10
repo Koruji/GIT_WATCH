@@ -19,21 +19,41 @@ describe('EventsService', () => {
   const settings = signal({ ...DEFAULT_SETTINGS });
 
   const ROWS = [
-    makeEventRow('e1', { received_at: '2026-12-08T10:00:00Z', title: 'fix: login', author_login: 'ada' }),
+    makeEventRow('e1', {
+      received_at: '2026-12-08T10:00:00Z',
+      title: 'fix: login',
+      author_login: 'ada',
+    }),
     makeEventRow('e2', {
       received_at: '2026-12-08T11:00:00Z',
       title: 'feat: export',
       event_type: 'pull_request',
       pr_number: 7,
-      analyses: { category: 'feature', urgency: 'critical', labels: ['export'], summary: 's', model: 'm', created_at: '2026-12-08T11:01:00Z' },
+      analyses: {
+        category: 'feature',
+        urgency: 'critical',
+        labels: ['export'],
+        summary: 's',
+        model: 'm',
+        created_at: '2026-12-08T11:01:00Z',
+      },
     }),
-    makeEventRow('e3', { received_at: '2026-12-08T09:00:00Z', status: 'pending', analyses: null, repositories: { full_name: 'acme/web' }, repository_id: 'r2' }),
+    makeEventRow('e3', {
+      received_at: '2026-12-08T09:00:00Z',
+      status: 'pending',
+      analyses: null,
+      repositories: { full_name: 'acme/web' },
+      repository_id: 'r2',
+    }),
   ];
 
   /** Réponse « événement unique » (filtre sur id) ou « liste » pour la table events. */
   const eventsResponder = (rows: Record<string, unknown>[]) => (call: RecordedCall) => {
     const idFilter = call.filters.find(([column]) => column === 'id');
-    return { data: idFilter ? (rows.find((r) => r['id'] === idFilter[1]) ?? null) : rows, error: null };
+    return {
+      data: idFilter ? (rows.find((r) => r['id'] === idFilter[1]) ?? null) : rows,
+      error: null,
+    };
   };
 
   const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve));
@@ -87,20 +107,38 @@ describe('EventsService', () => {
       expect(svc.repositories().map((r) => r.fullName)).toEqual(['acme/api', 'acme/web']);
     });
 
-    it('lit l\'état lu / non lu de l\'utilisateur', async () => {
+    it("lit l'état lu / non lu de l'utilisateur", async () => {
       await signIn();
       expect(svc.events().find((e) => e.id === 'e1')?.read).toBe(true);
       expect(svc.events().find((e) => e.id === 'e2')?.read).toBe(false);
     });
 
     it('tolère une analyse renvoyée sous forme de tableau', async () => {
-      fake.respond('events', eventsResponder([makeEventRow('e1', { analyses: [{ category: 'docs', urgency: 'low', labels: [], summary: '', model: 'm', created_at: 'x' }] })]));
+      fake.respond(
+        'events',
+        eventsResponder([
+          makeEventRow('e1', {
+            analyses: [
+              {
+                category: 'docs',
+                urgency: 'low',
+                labels: [],
+                summary: '',
+                model: 'm',
+                created_at: 'x',
+              },
+            ],
+          }),
+        ]),
+      );
       await signIn();
       expect(svc.events()[0].analysis?.category).toBe('docs');
     });
 
     it('expose une erreur de chargement lisible (sans fuite technique)', async () => {
-      fake.respond('events', { error: { message: 'relation "events" does not exist', code: '42P01' } });
+      fake.respond('events', {
+        error: { message: 'relation "events" does not exist', code: '42P01' },
+      });
       await signIn();
       expect(svc.error()).toBe('Impossible de charger les données. Vérifiez votre connexion.');
     });
@@ -111,7 +149,7 @@ describe('EventsService', () => {
       expect(svc.error()).toMatch(/momentanément indisponible/);
     });
 
-    it('reload() recharge et efface l\'erreur', async () => {
+    it("reload() recharge et efface l'erreur", async () => {
       fake.respond('events', { error: { message: 'x', status: 503 } });
       await signIn();
       expect(svc.error()).not.toBeNull();
@@ -185,17 +223,23 @@ describe('EventsService', () => {
       expect(svc.selectedEvent()?.id).toBe('e2');
       expect(svc.selectedEvent()?.read).toBe(true); // mise à jour optimiste
       await flush();
-      expect(fake.callsTo('event_reads', 'insert').at(-1)?.payload).toEqual({ user_id: 'u1', event_id: 'e2' });
+      expect(fake.callsTo('event_reads', 'insert').at(-1)?.payload).toEqual({
+        user_id: 'u1',
+        event_id: 'e2',
+      });
     });
 
     it('markRead(false) supprime la ligne event_reads', async () => {
       await svc.markRead('e1', false);
       expect(svc.events().find((e) => e.id === 'e1')?.read).toBe(false);
       const del = fake.callsTo('event_reads', 'delete').at(-1);
-      expect(del?.filters).toEqual([['user_id', 'u1'], ['event_id', 'e1']]);
+      expect(del?.filters).toEqual([
+        ['user_id', 'u1'],
+        ['event_id', 'e1'],
+      ]);
     });
 
-    it('annule la mise à jour optimiste et prévient par un toast en cas d\'échec', async () => {
+    it("annule la mise à jour optimiste et prévient par un toast en cas d'échec", async () => {
       fake.respond('event_reads.insert', { error: { message: 'x', status: 503 } });
       await svc.markRead('e2', true);
       expect(svc.events().find((e) => e.id === 'e2')?.read).toBe(false);
@@ -203,7 +247,7 @@ describe('EventsService', () => {
       expect(svc.error()).toBeNull(); // une erreur d'action n'écrase pas l'écran
     });
 
-    it('markAllRead() marque tout et annule en cas d\'échec', async () => {
+    it("markAllRead() marque tout et annule en cas d'échec", async () => {
       await svc.markAllRead();
       expect(svc.stats().unread).toBe(0);
 
@@ -219,14 +263,16 @@ describe('EventsService', () => {
   describe('dépôts', () => {
     beforeEach(signIn);
 
-    it('toggleRepository() inverse l\'état et enregistre', async () => {
+    it("toggleRepository() inverse l'état et enregistre", async () => {
       await svc.toggleRepository('r2');
       expect(svc.repositories().find((r) => r.id === 'r2')?.active).toBe(true);
       expect(fake.callsTo('repositories', 'update').at(-1)?.payload).toEqual({ active: true });
     });
 
     it('toggleRepository() revient en arrière si la base refuse (RLS)', async () => {
-      fake.respond('repositories.update', { error: { code: '42501', message: 'permission denied' } });
+      fake.respond('repositories.update', {
+        error: { code: '42501', message: 'permission denied' },
+      });
       await svc.toggleRepository('r2');
       expect(svc.repositories().find((r) => r.id === 'r2')?.active).toBe(false);
       expect(toast.toasts().at(-1)?.message).toMatch(/droits/);
@@ -234,11 +280,20 @@ describe('EventsService', () => {
 
     it('addRepository() insère le dépôt dans la liste triée', async () => {
       gateway.addRepository.mockResolvedValue({
-        repository: { id: 'r0', fullName: 'acme/aaa', defaultBranch: 'main', webhookStatus: 'pending' },
+        repository: {
+          id: 'r0',
+          fullName: 'acme/aaa',
+          defaultBranch: 'main',
+          webhookStatus: 'pending',
+        },
         webhook: { url: 'u', secret: 's', contentType: 'json', events: [] },
       });
       await svc.addRepository('acme/aaa');
-      expect(svc.repositories().map((r) => r.fullName)).toEqual(['acme/aaa', 'acme/api', 'acme/web']);
+      expect(svc.repositories().map((r) => r.fullName)).toEqual([
+        'acme/aaa',
+        'acme/api',
+        'acme/web',
+      ]);
     });
 
     it("addRepository() propage l'erreur de la Gateway à l'appelant", async () => {
@@ -250,7 +305,7 @@ describe('EventsService', () => {
   describe("relance d'analyse", () => {
     beforeEach(signIn);
 
-    it('appelle la Gateway puis recharge l\'événement', async () => {
+    it("appelle la Gateway puis recharge l'événement", async () => {
       gateway.retryEvent.mockResolvedValue(undefined);
       fake.respond('events', eventsResponder([{ ...ROWS[2], status: 'done' }]));
       await svc.retryAnalysis('e3');
@@ -259,7 +314,7 @@ describe('EventsService', () => {
     });
 
     it("n'avale pas l'erreur de la Gateway", async () => {
-      gateway.retryEvent.mockRejectedValue(new Error('Cet événement n\'est pas en échec.'));
+      gateway.retryEvent.mockRejectedValue(new Error("Cet événement n'est pas en échec."));
       await expect(svc.retryAnalysis('e3')).rejects.toThrow(/pas en échec/);
     });
   });
@@ -279,9 +334,14 @@ describe('EventsService', () => {
     });
 
     it('rafraîchit un événement quand son analyse arrive', async () => {
-      fake.respond('events', eventsResponder([{ ...ROWS[2], status: 'done', analyses: ROWS[0]['analyses'] }]));
+      fake.respond(
+        'events',
+        eventsResponder([{ ...ROWS[2], status: 'done', analyses: ROWS[0]['analyses'] }]),
+      );
       fake.channelInstance.emit('analyses', { eventType: 'INSERT', new: { event_id: 'e3' } });
-      await vi.waitFor(() => expect(svc.events().find((e) => e.id === 'e3')?.analysis).not.toBeNull());
+      await vi.waitFor(() =>
+        expect(svc.events().find((e) => e.id === 'e3')?.analysis).not.toBeNull(),
+      );
     });
 
     it('signale la coupure du temps réel puis recharge au retour', async () => {
@@ -297,7 +357,7 @@ describe('EventsService', () => {
       await vi.waitFor(() => expect(fake.callsTo('events').length).toBeGreaterThan(before));
     });
 
-    it("ne considère pas la fermeture volontaire (déconnexion) comme une panne", () => {
+    it('ne considère pas la fermeture volontaire (déconnexion) comme une panne', () => {
       const channel = fake.channelInstance;
       user.set(null);
       TestBed.tick();
@@ -307,7 +367,9 @@ describe('EventsService', () => {
 
     it("prévient (sans planter) quand le rafraîchissement d'un événement échoue", async () => {
       fake.respond('events', (call) =>
-        call.filters.length ? { data: null, error: { message: 'x', status: 503 } } : { data: ROWS, error: null },
+        call.filters.length
+          ? { data: null, error: { message: 'x', status: 503 } }
+          : { data: ROWS, error: null },
       );
       fake.channelInstance.emit('events', { eventType: 'UPDATE', new: { id: 'e1' } });
       await vi.waitFor(() => expect(toast.toasts().length).toBeGreaterThan(0));

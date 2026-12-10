@@ -59,7 +59,7 @@ Migrations dans `supabase/migrations/`, **toutes appliquées** sur le projet Sup
 
 1. `20261117000000_init.sql` — schéma, RLS, droits, trigger d'inscription, Realtime.
 2. `20261117180000_oauth_microsoft.sql` — trigger lisant aussi `full_name`/`name` (OAuth) + droit de renommer son tenant. (Le nom du fichier mentionne Microsoft par historique ; l'OAuth utilisé finalement est **GitHub**.)
-3. `20261117150000_n8n_storage.sql` — schéma `n8n`, rôles `n8n_user` / `n8n_worker`, colonnes `analysis_attempts` / `analysis_error` sur `events`. Appliquée, mais **pas encore versionnée dans le dépôt** : demande le fichier à l'équipe.
+3. `20261117150000_n8n_storage.sql` — schéma `n8n`, rôles `n8n_user` / `n8n_worker`, colonnes `analysis_attempts` / `analysis_error` sur `events`.
 4. `20261208000000_tenant_plan.sql` — colonne `tenants.plan`.
 5. `20261208100000_realtime_repositories.sql` — `repositories` dans la publication Realtime.
 6. `20261208200000_email_notifications.sql` — `analyses.notified_at` et fonctions de notification (§7.1).
@@ -286,7 +286,6 @@ Pour que l'affichage soit correct :
 - Création des webhooks GitHub : manuelle pour le premier test, puis token personnel ou GitHub App.
 - La Gateway lit-elle bien `tenants.plan` (§8.3) ?
 - Hébergement du front en production (l'URL finale devra être ajoutée aux *Redirect URLs* Supabase ; sans impact sur la Gateway sauf CORS).
-- Versionner `20261117150000_n8n_storage.sql` dans `supabase/migrations/`.
 
 ## 13. Checklist de test de bout en bout
 

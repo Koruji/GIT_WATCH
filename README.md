@@ -114,8 +114,8 @@ la traduction n'existe pas. Chaque modification affiche une popup de confirmatio
 ## Base de données
 
 Les migrations sont dans `supabase/migrations/` et **toutes sont appliquées** sur le projet Supabase : `init`,
-`oauth_microsoft`, `tenant_plan`, `realtime_repositories`, `email_notifications`, ainsi que
-`20261117150000_n8n_storage.sql` (schéma et rôles N8N), qui n'est pas encore versionnée dans ce dépôt.
+`oauth_microsoft`, `tenant_plan`, `realtime_repositories`, `email_notifications`,
+`n8n_storage` (schéma et rôles N8N).
 
 ## Limites actuelles
 
@@ -161,8 +161,9 @@ npm test            # Vitest via `ng test` (jsdom), mode watch ; `npx ng test --
 
 ## Intégration continue
 
-`.github/workflows/ci.yml` : à chaque PR et push vers `develop` / `main`, GitHub Actions lance `npm ci`, les tests
-(`ng test --no-watch`) puis le build de production (Node 22). Pour bloquer la fusion d'une PR dont la CI échoue :
+`.github/workflows/ci.yml` : à chaque PR et push vers `develop` / `main`, GitHub Actions lance `npm ci`
+puis, dans l'ordre : formatage (`npm run format:check`), lint (`npm run lint`), tests (`ng test --no-watch`) et build
+de production (Node 22). Avant de pousser : `npm run format && npm run lint`. Pour bloquer la fusion d'une PR dont la CI échoue :
 GitHub › Settings › Branches › règle sur `develop` › « Require status checks » › `test-and-build`.
 Pas encore de déploiement automatique (hébergeur du front à choisir).
 

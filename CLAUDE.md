@@ -31,9 +31,9 @@ GitHub ──webhook──────► Gateway ──► N8N ──► LLM / 
 - `@supabase/supabase-js` ; configuration publique dans `src/environments/` (`supabaseUrl`, `supabaseKey` *publishable*, `gatewayUrl`).
 - SCSS avec variables CSS ; thème clair/sombre via `data-theme`, densité via `data-density` sur `<html>`.
 - TypeScript strict. Pas de `any`. Pas de logique métier dans les composants : elle va dans les services.
-- Commandes : `npm install`, `npm start`, `npm run build`, `npm test` (`npx ng test --no-watch` pour un seul passage).
+- Commandes : `npm install`, `npm start`, `npm run build`, `npm test` (`npx ng test --no-watch` pour un seul passage), `npm run lint` (ESLint), `npm run format` (Prettier).
 - Libellés d'interface et commentaires en **français**.
-- Git : une branche par sujet, PR vers `develop` ; CI GitHub Actions (`.github/workflows/ci.yml`) : tests + build.
+- Git : une branche par sujet, PR vers `develop` ; CI GitHub Actions (`.github/workflows/ci.yml`) : formatage, lint, tests, build.
 
 ## 4. Structure du code (`src/app`)
 
@@ -56,7 +56,7 @@ L'interface est **validée visuellement** par l'utilisateur : ne change pas le d
 | Migration | Contenu |
 |---|---|
 | `20261117000000_init.sql` | schéma, RLS, droits, trigger d'inscription, Realtime (`events`, `analyses`) |
-| `20261117150000_n8n_storage.sql` | schéma `n8n`, rôles `n8n_user` / `n8n_worker`, `events.analysis_attempts` / `analysis_error`. **Absente du dépôt** : le fichier est dans le dossier parent |
+| `20261117150000_n8n_storage.sql` | schéma `n8n`, rôles `n8n_user` / `n8n_worker`, `events.analysis_attempts` / `analysis_error` |
 | `20261117180000_oauth_microsoft.sql` | noms fournis par OAuth, renommage du tenant (le fournisseur utilisé est GitHub) |
 | `20261208000000_tenant_plan.sql` | `tenants.plan` (`free` / `pro` / `team`), non modifiable par le client |
 | `20261208100000_realtime_repositories.sql` | `repositories` dans la publication Realtime |

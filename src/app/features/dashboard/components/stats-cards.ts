@@ -39,11 +39,7 @@ export interface DashboardStats {
           @for (row of rows(); track row.category) {
             <li>
               <span class="cat">{{ row.label }}</span>
-              <span
-                class="bar"
-                role="img"
-                [attr.aria-label]="row.label + ' : ' + row.count"
-              >
+              <span class="bar" role="img" [attr.aria-label]="row.label + ' : ' + row.count">
                 <span class="fill" [style.width.%]="row.percent"></span>
               </span>
               <span class="n">{{ row.count }}</span>

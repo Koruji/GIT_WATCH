@@ -73,9 +73,16 @@ class FakeQuery implements PromiseLike<FakeResult> {
 /** Faux canal Realtime : permet de simuler les changements de statut. */
 export class FakeChannel {
   statusCallback: ((status: string) => void) | null = null;
-  readonly handlers: { filter: { table: string; event: string }; cb: (payload: unknown) => void }[] = [];
+  readonly handlers: {
+    filter: { table: string; event: string };
+    cb: (payload: unknown) => void;
+  }[] = [];
 
-  on(_type: string, filter: { table: string; event: string }, cb: (payload: unknown) => void): this {
+  on(
+    _type: string,
+    filter: { table: string; event: string },
+    cb: (payload: unknown) => void,
+  ): this {
     this.handlers.push({ filter, cb });
     return this;
   }
@@ -103,14 +110,22 @@ export class FakeSupabase {
   readonly auth = {
     getSession: vi.fn(async () => ({ data: { session: null }, error: null })),
     onAuthStateChange: vi.fn(() => ({ data: { subscription: { unsubscribe: vi.fn() } } })),
-    signInWithPassword: vi.fn(async (_c: unknown): Promise<{ data: unknown; error: unknown }> => ({ data: {}, error: null })),
-    signUp: vi.fn(async (_c: unknown): Promise<{ data: unknown; error: unknown }> => ({ data: { session: null }, error: null })),
-    signOut: vi.fn(async (_o?: unknown): Promise<{ error: unknown }> => ({ error: null })),
-    updateUser: vi.fn(async (_a: unknown): Promise<{ error: unknown }> => ({ error: null })),
-    signInWithOAuth: vi.fn(async (_o: unknown): Promise<{ data: { url: string | null }; error: unknown }> => ({
-      data: { url: 'https://github.com/login/oauth' },
+    signInWithPassword: vi.fn(async (_c: unknown): Promise<{ data: unknown; error: unknown }> => ({
+      data: {},
       error: null,
     })),
+    signUp: vi.fn(async (_c: unknown): Promise<{ data: unknown; error: unknown }> => ({
+      data: { session: null },
+      error: null,
+    })),
+    signOut: vi.fn(async (_o?: unknown): Promise<{ error: unknown }> => ({ error: null })),
+    updateUser: vi.fn(async (_a: unknown): Promise<{ error: unknown }> => ({ error: null })),
+    signInWithOAuth: vi.fn(
+      async (_o: unknown): Promise<{ data: { url: string | null }; error: unknown }> => ({
+        data: { url: 'https://github.com/login/oauth' },
+        error: null,
+      }),
+    ),
   };
 
   readonly removeChannel = vi.fn(async () => 'ok');

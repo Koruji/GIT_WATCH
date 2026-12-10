@@ -13,7 +13,8 @@ import {
   Urgency,
 } from '../../../core/models/git-event.model';
 
-const valueOf = (event: Event): string => (event.target as HTMLInputElement | HTMLSelectElement).value;
+const valueOf = (event: Event): string =>
+  (event.target as HTMLInputElement | HTMLSelectElement).value;
 
 /** Barre de filtres : composant « présentationnel », l'état vit dans EventsService. */
 @Component({
@@ -58,7 +59,9 @@ const valueOf = (event: Event): string => (event.target as HTMLInputElement | HT
         <select (change)="filtersChange.emit({ category: asCategory(valueOf($event)) })">
           <option value="" [selected]="!filters().category">Toutes</option>
           @for (c of categories; track c) {
-            <option [value]="c" [selected]="filters().category === c">{{ categoryLabels[c] }}</option>
+            <option [value]="c" [selected]="filters().category === c">
+              {{ categoryLabels[c] }}
+            </option>
           }
         </select>
       </label>
@@ -82,7 +85,7 @@ const valueOf = (event: Event): string => (event.target as HTMLInputElement | HT
         Non lus
       </label>
 
-      <button type="button" class="btn" (click)="reset.emit()">Réinitialiser</button>
+      <button type="button" class="btn" (click)="filtersReset.emit()">Réinitialiser</button>
     </form>
   `,
   styles: `
@@ -124,7 +127,7 @@ export class EventFiltersBar {
   readonly repositories = input.required<readonly Repository[]>();
 
   readonly filtersChange = output<Partial<EventFilters>>();
-  readonly reset = output<void>();
+  readonly filtersReset = output<void>();
 
   protected readonly eventTypes = EVENT_TYPES;
   protected readonly categories = CATEGORIES;
@@ -134,7 +137,8 @@ export class EventFiltersBar {
   protected readonly urgencyLabels = URGENCY_LABELS;
 
   protected readonly valueOf = valueOf;
-  protected readonly checkedOf = (event: Event): boolean => (event.target as HTMLInputElement).checked;
+  protected readonly checkedOf = (event: Event): boolean =>
+    (event.target as HTMLInputElement).checked;
   protected asType = (v: string): EventType | null => (v ? (v as EventType) : null);
   protected asCategory = (v: string): Category | null => (v ? (v as Category) : null);
   protected asUrgency = (v: string): Urgency | null => (v ? (v as Urgency) : null);

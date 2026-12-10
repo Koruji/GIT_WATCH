@@ -4,7 +4,13 @@ import { provideRouter } from '@angular/router';
 import axe from 'axe-core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeSupabase, provideFakeSupabase } from '../testing/fake-supabase';
-import { REPO_ROWS, TEST_USER, flushAsync, makeEventRow, stubMatchMedia } from '../testing/fixtures';
+import {
+  REPO_ROWS,
+  TEST_USER,
+  flushAsync,
+  makeEventRow,
+  stubMatchMedia,
+} from '../testing/fixtures';
 import { DEFAULT_SETTINGS, User } from './core/models/user.model';
 import { AuthService } from './core/services/auth.service';
 import { GatewayService } from './core/services/gateway.service';
@@ -31,10 +37,15 @@ async function audit(root: HTMLElement): Promise<string[]> {
   document.body.appendChild(root);
   try {
     const results = await axe.run(root, {
-      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'] },
+      runOnly: {
+        type: 'tag',
+        values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'],
+      },
       rules: RULES,
     });
-    return results.violations.map((v) => `${v.id}: ${v.help} → ${v.nodes.map((n) => n.html.slice(0, 80)).join(' | ')}`);
+    return results.violations.map(
+      (v) => `${v.id}: ${v.help} → ${v.nodes.map((n) => n.html.slice(0, 80)).join(' | ')}`,
+    );
   } finally {
     root.remove();
   }
@@ -63,7 +74,15 @@ describe('Accessibilité (axe-core)', () => {
         provideRouter([]),
         provideFakeSupabase(fake),
         { provide: AuthService, useValue: authMock },
-        { provide: SettingsService, useValue: { settings: signal({ ...DEFAULT_SETTINGS }), saveError: signal(null), update: vi.fn(), reset: vi.fn() } },
+        {
+          provide: SettingsService,
+          useValue: {
+            settings: signal({ ...DEFAULT_SETTINGS }),
+            saveError: signal(null),
+            update: vi.fn(),
+            reset: vi.fn(),
+          },
+        },
         { provide: GatewayService, useValue: {} },
       ],
     });
@@ -93,7 +112,9 @@ describe('Accessibilité (axe-core)', () => {
     fixture.detectChanges();
     await flushAsync();
     fixture.detectChanges();
-    const rows = (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('button.row');
+    const rows = (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>(
+      'button.row',
+    );
     rows[0].click();
     await flushAsync();
     fixture.detectChanges();
@@ -115,4 +136,3 @@ describe('Accessibilité (axe-core)', () => {
     expect(await audit(fixture.nativeElement as HTMLElement)).toEqual([]);
   });
 });
-

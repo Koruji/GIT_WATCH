@@ -32,9 +32,20 @@ import { Badge } from '../../../shared/ui/badge';
         <h2>{{ e.title }}</h2>
 
         <dl class="facts">
-          <div><dt>Dépôt</dt><dd>{{ e.repoFullName }}</dd></div>
-          <div><dt>Branche</dt><dd><code>{{ e.ref }}</code></dd></div>
-          <div><dt>Auteur</dt><dd>{{ e.author.login }}</dd></div>
+          <div>
+            <dt>Dépôt</dt>
+            <dd>{{ e.repoFullName }}</dd>
+          </div>
+          <div>
+            <dt>Branche</dt>
+            <dd>
+              <code>{{ e.ref }}</code>
+            </dd>
+          </div>
+          <div>
+            <dt>Auteur</dt>
+            <dd>{{ e.author.login }}</dd>
+          </div>
           <div>
             <dt>Reçu</dt>
             <dd>{{ e.receivedAt | date: 'dd/MM/yyyy HH:mm' }} ({{ e.receivedAt | timeAgo }})</dd>
@@ -43,9 +54,13 @@ import { Badge } from '../../../shared/ui/badge';
 
         @if (e.commitsCount !== undefined) {
           <div class="metrics">
-            <span><strong>{{ e.commitsCount }}</strong> commit(s)</span>
+            <span
+              ><strong>{{ e.commitsCount }}</strong> commit(s)</span
+            >
             @if (e.filesChanged !== undefined) {
-              <span><strong>{{ e.filesChanged }}</strong> fichier(s)</span>
+              <span
+                ><strong>{{ e.filesChanged }}</strong> fichier(s)</span
+              >
             }
             @if (e.additions !== undefined) {
               <span class="add">+{{ e.additions }}</span>

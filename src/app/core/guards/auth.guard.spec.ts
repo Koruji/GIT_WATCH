@@ -1,6 +1,12 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree, provideRouter } from '@angular/router';
+import {
+  ActivatedRouteSnapshot,
+  Router,
+  RouterStateSnapshot,
+  UrlTree,
+  provideRouter,
+} from '@angular/router';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { AuthService } from '../services/auth.service';
 import { authGuard, guestGuard } from './auth.guard';
@@ -27,7 +33,7 @@ describe('guards', () => {
     router = TestBed.inject(Router);
   });
 
-  it("authGuard attend la restauration de la session avant de décider", async () => {
+  it('authGuard attend la restauration de la session avant de décider', async () => {
     authenticated.set(true);
     let settled = false;
     const result = run(authGuard).then((r) => {

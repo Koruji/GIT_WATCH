@@ -30,7 +30,9 @@ const safeReturnUrl = (url: string | null): string => (url && /^\/(?!\/)/.test(u
             autocomplete="username"
             formControlName="email"
             [attr.aria-invalid]="form.controls.email.invalid && form.controls.email.touched"
-            [attr.aria-describedby]="form.controls.email.invalid && form.controls.email.touched ? 'email-error' : null"
+            [attr.aria-describedby]="
+              form.controls.email.invalid && form.controls.email.touched ? 'email-error' : null
+            "
           />
           @if (form.controls.email.touched && form.controls.email.invalid) {
             <span class="error" id="email-error">Saisissez une adresse email valide.</span>
@@ -46,7 +48,11 @@ const safeReturnUrl = (url: string | null): string => (url && /^\/(?!\/)/.test(u
             autocomplete="current-password"
             formControlName="password"
             [attr.aria-invalid]="form.controls.password.invalid && form.controls.password.touched"
-            [attr.aria-describedby]="form.controls.password.invalid && form.controls.password.touched ? 'password-error' : null"
+            [attr.aria-describedby]="
+              form.controls.password.invalid && form.controls.password.touched
+                ? 'password-error'
+                : null
+            "
           />
           @if (form.controls.password.touched && form.controls.password.invalid) {
             <span class="error" id="password-error">8 caractères minimum.</span>
@@ -150,7 +156,9 @@ export class Login {
     try {
       const { email, password } = this.form.getRawValue();
       await this.auth.login(email, password);
-      await this.router.navigateByUrl(safeReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl')));
+      await this.router.navigateByUrl(
+        safeReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl')),
+      );
     } catch (e) {
       this.error.set(e instanceof Error ? e.message : 'Connexion impossible.');
     } finally {

@@ -44,7 +44,9 @@ import { StatsCards } from './components/stats-cards';
       </p>
     }
 
-    <p class="visually-hidden" role="status">{{ svc.filteredEvents().length }} événement(s) affiché(s).</p>
+    <p class="visually-hidden" role="status">
+      {{ svc.filteredEvents().length }} événement(s) affiché(s).
+    </p>
 
     <app-stats-cards [stats]="svc.stats()" />
 
@@ -52,7 +54,7 @@ import { StatsCards } from './components/stats-cards';
       [filters]="svc.filters()"
       [repositories]="svc.repositories()"
       (filtersChange)="svc.patchFilters($event)"
-      (reset)="svc.resetFilters()"
+      (filtersReset)="svc.resetFilters()"
     />
 
     <div class="split">
@@ -151,7 +153,9 @@ export class Dashboard {
     if (!window.matchMedia('(max-width: 1100px)').matches) return;
     afterNextRender(
       () => {
-        const detail = this.host.nativeElement.querySelector<HTMLElement>('app-event-detail article');
+        const detail = this.host.nativeElement.querySelector<HTMLElement>(
+          'app-event-detail article',
+        );
         detail?.scrollIntoView({ block: 'start' });
         detail?.focus({ preventScroll: true });
       },

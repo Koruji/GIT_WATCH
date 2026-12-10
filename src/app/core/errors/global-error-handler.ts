@@ -11,6 +11,8 @@ export class GlobalErrorHandler implements ErrorHandler {
 
   handleError(error: unknown): void {
     console.error(error);
-    this.toast.error("Une erreur inattendue est survenue. Rechargez la page si le problème persiste.");
+    this.toast.error(
+      'Une erreur inattendue est survenue. Rechargez la page si le problème persiste.',
+    );
   }
 }

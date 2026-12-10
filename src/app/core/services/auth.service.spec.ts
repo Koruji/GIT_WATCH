@@ -17,7 +17,8 @@ describe('AuthService', () => {
   let fake: FakeSupabase;
 
   const create = async (withSession = false): Promise<AuthService> => {
-    if (withSession) fake.auth.getSession.mockResolvedValue({ data: { session: SESSION as never }, error: null });
+    if (withSession)
+      fake.auth.getSession.mockResolvedValue({ data: { session: SESSION as never }, error: null });
     const service = TestBed.inject(AuthService);
     await service.ready;
     return service;
@@ -26,7 +27,9 @@ describe('AuthService', () => {
   beforeEach(() => {
     fake = new FakeSupabase();
     fake.respond('profiles', { data: { display_name: 'Ada Lovelace' } });
-    fake.respond('tenant_members', { data: { role: 'owner', tenants: { id: 't1', name: 'Acme' } } });
+    fake.respond('tenant_members', {
+      data: { role: 'owner', tenants: { id: 't1', name: 'Acme' } },
+    });
     TestBed.configureTestingModule({ providers: [provideFakeSupabase(fake)] });
   });
 
@@ -59,16 +62,18 @@ describe('AuthService', () => {
     expect(auth.isAuthenticated()).toBe(true);
   });
 
-  it("signale un compte sans espace de travail", async () => {
+  it('signale un compte sans espace de travail', async () => {
     fake.respond('tenant_members', { data: null });
     const auth = await create(true);
     expect(auth.profileError()).toMatch(/Aucun espace de travail/);
   });
 
-  it('refresh() relit le profil et efface l\'erreur', async () => {
+  it("refresh() relit le profil et efface l'erreur", async () => {
     fake.respond('tenant_members', { error: { message: 'x', status: 503 } });
     const auth = await create(true);
-    fake.respond('tenant_members', { data: { role: 'admin', tenants: { id: 't1', name: 'Acme' } } });
+    fake.respond('tenant_members', {
+      data: { role: 'admin', tenants: { id: 't1', name: 'Acme' } },
+    });
     await auth.refresh();
     expect(auth.profileError()).toBeNull();
     expect(auth.user()?.role).toBe('admin');
@@ -77,13 +82,21 @@ describe('AuthService', () => {
   describe('login', () => {
     it('refuse des identifiants incorrects sans révéler le détail', async () => {
       const auth = await create();
-      fake.auth.signInWithPassword.mockResolvedValue({ data: null, error: { status: 400, message: 'Invalid login credentials' } });
-      await expect(auth.login('a@b.fr', 'mauvais-mdp')).rejects.toThrow('Email ou mot de passe incorrect.');
+      fake.auth.signInWithPassword.mockResolvedValue({
+        data: null,
+        error: { status: 400, message: 'Invalid login credentials' },
+      });
+      await expect(auth.login('a@b.fr', 'mauvais-mdp')).rejects.toThrow(
+        'Email ou mot de passe incorrect.',
+      );
     });
 
-    it('distingue une panne serveur d\'une erreur de saisie', async () => {
+    it("distingue une panne serveur d'une erreur de saisie", async () => {
       const auth = await create();
-      fake.auth.signInWithPassword.mockResolvedValue({ data: null, error: { status: 503, message: 'down' } });
+      fake.auth.signInWithPassword.mockResolvedValue({
+        data: null,
+        error: { status: 503, message: 'down' },
+      });
       await expect(auth.login('a@b.fr', 'motdepasse')).rejects.toThrow(SERVER_DOWN_MESSAGE);
     });
 
@@ -96,14 +109,19 @@ describe('AuthService', () => {
   });
 
   describe('signUp', () => {
-    const input = { email: 'ada@example.com', password: 'motdepasse', displayName: 'Ada', workspaceName: 'Acme' };
+    const input = {
+      email: 'ada@example.com',
+      password: 'motdepasse',
+      displayName: 'Ada',
+      workspaceName: 'Acme',
+    };
 
     it("demande la confirmation d'e-mail quand Supabase ne renvoie pas de session", async () => {
       const auth = await create();
       expect(await auth.signUp(input)).toEqual({ needsEmailConfirmation: true });
     });
 
-    it('transmet le nom affiché et le nom de l\'espace au trigger', async () => {
+    it("transmet le nom affiché et le nom de l'espace au trigger", async () => {
       const auth = await create();
       await auth.signUp(input);
       const arg = fake.auth.signUp.mock.calls[0][0] as { options: { data: unknown } };
@@ -120,7 +138,10 @@ describe('AuthService', () => {
 
     it('traduit « compte déjà existant » et les pannes', async () => {
       const auth = await create();
-      fake.auth.signUp.mockResolvedValueOnce({ data: null, error: { status: 422, message: 'User already registered' } });
+      fake.auth.signUp.mockResolvedValueOnce({
+        data: null,
+        error: { status: 422, message: 'User already registered' },
+      });
       await expect(auth.signUp(input)).rejects.toThrow('Un compte existe déjà avec cet email.');
       fake.auth.signUp.mockResolvedValueOnce({ data: null, error: { status: 500, message: 'x' } });
       await expect(auth.signUp(input)).rejects.toThrow(SERVER_DOWN_MESSAGE);
@@ -137,7 +158,9 @@ describe('AuthService', () => {
     it("vérifie l'ancien mot de passe avant de modifier", async () => {
       const auth = await create(true);
       fake.auth.signInWithPassword.mockResolvedValue({ data: null, error: { message: 'bad' } });
-      await expect(auth.changePassword('ancien-mdp', 'nouveau-mdp')).rejects.toThrow('Mot de passe actuel incorrect.');
+      await expect(auth.changePassword('ancien-mdp', 'nouveau-mdp')).rejects.toThrow(
+        'Mot de passe actuel incorrect.',
+      );
       expect(fake.auth.updateUser).not.toHaveBeenCalled();
     });
 

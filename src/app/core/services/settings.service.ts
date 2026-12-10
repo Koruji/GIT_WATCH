@@ -69,7 +69,9 @@ export class SettingsService {
       .eq('user_id', userId)
       .maybeSingle();
     if (error) {
-      this.toast.error('Vos réglages enregistrés n\'ont pas pu être chargés : les valeurs locales sont utilisées.');
+      this.toast.error(
+        "Vos réglages enregistrés n'ont pas pu être chargés : les valeurs locales sont utilisées.",
+      );
       return;
     }
     if (!data) return;
@@ -99,7 +101,9 @@ export class SettingsService {
       unread_only_by_default: s.unreadOnlyByDefault,
     });
     this._saveError.set(
-      error ? "Vos réglages n'ont pas pu être enregistrés en base (ils ne seront pas pris en compte par les notifications)." : null,
+      error
+        ? "Vos réglages n'ont pas pu être enregistrés en base (ils ne seront pas pris en compte par les notifications)."
+        : null,
     );
     return !error;
   }
@@ -107,7 +111,7 @@ export class SettingsService {
   /** Popup de confirmation après chaque modification (ou d'échec, avec le détail dans la page). */
   private confirm(saved: boolean): void {
     if (saved) this.toast.success('Modification enregistrée et prise en compte.');
-    else this.toast.error("Modification appliquée ici, mais non enregistrée sur le serveur.");
+    else this.toast.error('Modification appliquée ici, mais non enregistrée sur le serveur.');
   }
 
   private apply(): void {
@@ -129,7 +133,9 @@ export class SettingsService {
   private load(): AppSettings {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      return raw ? { ...DEFAULT_SETTINGS, ...(JSON.parse(raw) as Partial<AppSettings>) } : DEFAULT_SETTINGS;
+      return raw
+        ? { ...DEFAULT_SETTINGS, ...(JSON.parse(raw) as Partial<AppSettings>) }
+        : DEFAULT_SETTINGS;
     } catch {
       return DEFAULT_SETTINGS;
     }

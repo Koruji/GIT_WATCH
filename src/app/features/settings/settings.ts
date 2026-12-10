@@ -1,10 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { URGENCIES, URGENCY_LABELS, Urgency } from '../../core/models/git-event.model';
-import {
-  Density,
-  Language,
-  ThemeMode,
-} from '../../core/models/user.model';
+import { Density, Language, ThemeMode } from '../../core/models/user.model';
 import { SettingsService } from '../../core/services/settings.service';
 
 const valueOf = (event: Event): string => (event.target as HTMLSelectElement).value;
@@ -80,7 +76,9 @@ const checkedOf = (event: Event): boolean => (event.target as HTMLInputElement).
           <option value="fr" [selected]="s().language === 'fr'">Français</option>
           <option value="en" [selected]="s().language === 'en'">English</option>
         </select>
-        <span class="hint">Préférence enregistrée ; les traductions ne sont pas encore intégrées.</span>
+        <span class="hint"
+          >Préférence enregistrée ; les traductions ne sont pas encore intégrées.</span
+        >
       </div>
     </section>
 
@@ -108,7 +106,9 @@ const checkedOf = (event: Event): boolean => (event.target as HTMLInputElement).
           (change)="settings.update({ notifyMinUrgency: asUrgency(valueOf($event)) })"
         >
           @for (u of urgencies; track u) {
-            <option [value]="u" [selected]="s().notifyMinUrgency === u">{{ urgencyLabels[u] }}</option>
+            <option [value]="u" [selected]="s().notifyMinUrgency === u">
+              {{ urgencyLabels[u] }}
+            </option>
           }
         </select>
       </div>

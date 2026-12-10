@@ -166,7 +166,10 @@ export class EventsService implements OnDestroy {
 
   readonly stats = computed(() => {
     const events = this.events();
-    const byCategory = Object.fromEntries(CATEGORIES.map((c) => [c, 0])) as Record<Category, number>;
+    const byCategory = Object.fromEntries(CATEGORIES.map((c) => [c, 0])) as Record<
+      Category,
+      number
+    >;
     for (const e of events) {
       if (e.analysis) byCategory[e.analysis.category]++;
     }
@@ -263,7 +266,9 @@ export class EventsService implements OnDestroy {
     const result = await this.gateway.addRepository(fullName, defaultBranch);
     const { repository } = result;
     this._repositories.update((list) =>
-      [...list, { ...repository, active: true }].sort((a, b) => a.fullName.localeCompare(b.fullName)),
+      [...list, { ...repository, active: true }].sort((a, b) =>
+        a.fullName.localeCompare(b.fullName),
+      ),
     );
     return result;
   }
@@ -320,7 +325,9 @@ export class EventsService implements OnDestroy {
     ]);
     if (events.error || repos.error || reads.error) {
       const failure = events.error ?? repos.error ?? reads.error;
-      this._error.set(toErrorMessage(failure, 'Impossible de charger les données. Vérifiez votre connexion.'));
+      this._error.set(
+        toErrorMessage(failure, 'Impossible de charger les données. Vérifiez votre connexion.'),
+      );
     } else {
       this._data.set(events.data.map(toEvent));
       this._repositories.set(repos.data.map(toRepository));
@@ -346,12 +353,16 @@ export class EventsService implements OnDestroy {
         const eventId = (payload.new as { event_id?: string }).event_id;
         if (eventId) void this.refreshEvent(eventId);
       })
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'repositories' }, (payload) => {
-        const row = payload.new as RepositoryRow;
-        this._repositories.update((list) =>
-          list.map((r) => (r.id === row.id ? toRepository(row) : r)),
-        );
-      })
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'repositories' },
+        (payload) => {
+          const row = payload.new as RepositoryRow;
+          this._repositories.update((list) =>
+            list.map((r) => (r.id === row.id ? toRepository(row) : r)),
+          );
+        },
+      )
       .subscribe((status) => this.onChannelStatus(channel, status));
     this.channel = channel;
   }

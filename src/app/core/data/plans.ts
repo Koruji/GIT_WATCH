@@ -39,7 +39,7 @@ export const PLANS: readonly Plan[] = [
       '20 dépôts surveillés',
       '2 000 analyses IA par mois',
       'Historique de 90 jours',
-      'Notifications email par seuil d\'urgence',
+      "Notifications email par seuil d'urgence",
     ],
     cta: 'Essayer Pro',
   },

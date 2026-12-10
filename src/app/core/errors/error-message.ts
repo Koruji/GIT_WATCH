@@ -27,7 +27,12 @@ export function toErrorMessage(error: unknown, fallback: string): string {
   const status = typeof e.status === 'number' ? e.status : 0;
 
   // Session expirée / jeton invalide.
-  if (status === 401 || code === 'PGRST301' || code === 'PGRST303' || /jwt|not authenticated/i.test(message)) {
+  if (
+    status === 401 ||
+    code === 'PGRST301' ||
+    code === 'PGRST303' ||
+    /jwt|not authenticated/i.test(message)
+  ) {
     return 'Votre session a expiré. Reconnectez-vous.';
   }
   // RLS ou droits SQL insuffisants.
@@ -41,7 +46,10 @@ export function toErrorMessage(error: unknown, fallback: string): string {
   // Réseau coupé, serveur en erreur, délai dépassé.
   if (
     status >= 500 ||
-    (status === 0 && /failed to fetch|networkerror|network request failed|load failed|timeout|aborted/i.test(message))
+    (status === 0 &&
+      /failed to fetch|networkerror|network request failed|load failed|timeout|aborted/i.test(
+        message,
+      ))
   ) {
     return SERVER_DOWN_MESSAGE;
   }
