@@ -162,9 +162,12 @@ npm test            # Vitest via `ng test` (jsdom), mode watch ; `npx ng test --
 ## Intégration continue
 
 `.github/workflows/ci.yml` : à chaque PR et push vers `develop` / `main`, GitHub Actions lance `npm ci`
-puis, dans l'ordre : formatage (`npm run format:check`), lint (`npm run lint`), tests (`ng test --no-watch`) et build
+puis, dans l'ordre : formatage (`npm run format:check`), lint (`npm run lint`), tests avec couverture (`npm run test:ci`) et build
 de production (Node 22). Avant de pousser : `npm run format && npm run lint`. Pour bloquer la fusion d'une PR dont la CI échoue :
 GitHub › Settings › Branches › règle sur `develop` › « Require status checks » › `test-and-build`.
+Le résultat des tests et la couverture s'affichent dans le résumé du run (onglet *Actions*) ; le rapport HTML détaillé
+est téléchargeable dans les *Artifacts* (`coverage`, conservé 14 jours). La CI **échoue si la couverture passe sous 80 %** (lignes, instructions, fonctions ou branches ; réglage
+`coverageThresholds` dans `angular.json`).
 Pas encore de déploiement automatique (hébergeur du front à choisir).
 
 ## Accessibilité

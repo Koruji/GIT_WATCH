@@ -36,7 +36,21 @@ jobs:
         run: npm run lint
 
       - name: Tests (unitaires, fonctionnels, accessibilité)
-        run: npx ng test --no-watch
+        run: npm run test:ci
+
+      # `always()` : le compte rendu est surtout utile quand les tests échouent.
+      - name: Compte rendu des tests et de la couverture
+        if: always()
+        run: node scripts/ci-report.mjs >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publier le rapport de couverture détaillé
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage/git-watch
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Build de production
         run: npm run build
