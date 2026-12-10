@@ -72,9 +72,9 @@ Migration requise : `supabase/migrations/20261210000000_workspace_invitations.sq
 
 ## Webhook automatique
 
-À l'ajout d'un dépôt, « Autoriser GitHub » demande le droit `write:repo_hook`. Le jeton, gardé le temps de
-l'onglet (`sessionStorage`), est transmis à la Gateway qui crée le webhook. Sans autorisation, ou en cas
-d'échec, la configuration manuelle reste affichée.
+À l'ajout d'un dépôt, si GitWatch n'a pas encore l'accès, l'application passe par GitHub (droit
+`write:repo_hook`) puis termine l'ajout au retour. Le jeton, gardé le temps de l'onglet (`sessionStorage`),
+est transmis à la Gateway qui crée le webhook. En cas d'échec, la configuration manuelle reste possible.
 
 Réglages Supabase requis (Authentication) : activer **Allow manual linking** (comptes créés par e-mail) et
 ajouter `http://localhost:4200/app/repositories` aux *Redirect URLs*.

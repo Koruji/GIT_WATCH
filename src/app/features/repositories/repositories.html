@@ -54,18 +54,10 @@
         />
       </div>
     </div>
-    @if (githubAuthorized()) {
-      <p class="hook">Le webhook sera créé automatiquement sur GitHub.</p>
-    } @else {
-      <div class="hook">
-        <span
-          >Autorisez GitWatch sur GitHub pour créer le webhook automatiquement. Sinon, vous le
-          configurerez à la main.</span
-        >
-        <button type="button" class="btn" (click)="authorizeGitHub()" [disabled]="submitting()">
-          Autoriser GitHub
-        </button>
-      </div>
+    @if (manualWebhook()) {
+      <p class="hook">
+        Vous pouvez quand même ajouter le dépôt : le webhook sera à configurer à la main.
+      </p>
     }
     <div class="actions">
       <button type="button" class="btn" (click)="closeForm()" [disabled]="submitting()">
