@@ -21,6 +21,9 @@ const WEBHOOK_TONES: Record<WebhookStatus, BadgeTone> = {
   pending: 'warn',
 };
 
+/** Saisie conservée pendant l'aller-retour vers GitHub, qui recharge l'application. */
+const DRAFT_KEY = 'gitwatch.repository-draft';
+
 /** Gestion des dépôts surveillés par le tenant. */
 @Component({
   selector: 'app-repositories',
@@ -35,7 +38,8 @@ export class Repositories {
   protected readonly labels = WEBHOOK_LABELS;
   protected readonly tones = WEBHOOK_TONES;
   private readonly auth = inject(AuthService);
-  protected readonly githubAuthorized = computed(() => this.auth.githubHookToken() !== null);
+  /** true après une autorisation GitHub échouée : on ajoute alors sans webhook automatique. */
+  protected readonly manualWebhook = signal(false);
   /** Seuls les admins ajoutent un dépôt ou changent sa surveillance. */
   protected readonly manager = computed(() => canManage(this.auth.user()?.role));
 
@@ -53,6 +57,10 @@ export class Repositories {
   protected readonly setup = signal<WebhookSetup | null>(null);
   protected readonly copied = signal<'url' | 'secret' | null>(null);
 
+  constructor() {
+    this.resumeAfterGitHub();
+  }
+
   protected openForm(): void {
     this.formError.set(null);
     this.formOpen.set(true);
@@ -60,6 +68,7 @@ export class Repositories {
 
   protected closeForm(): void {
     this.formOpen.set(false);
+    this.manualWebhook.set(false);
     this.form.reset({ fullName: '', defaultBranch: 'main' });
   }
 
@@ -68,6 +77,11 @@ export class Repositories {
     if (this.form.invalid || this.submitting()) return;
     this.submitting.set(true);
     this.formError.set(null);
+    // Pour créer le webhook, il faut l'accord de GitHub : on y passe sans le demander à l'utilisateur.
+    if (!this.auth.githubHookToken() && !this.manualWebhook()) {
+      await this.authorizeThenSubmit();
+      return;
+    }
     try {
       const { fullName, defaultBranch } = this.form.getRawValue();
       const result = await this.svc.addRepository(fullName, defaultBranch);
@@ -85,12 +99,15 @@ export class Repositories {
     }
   }
 
-  protected async authorizeGitHub(): Promise<void> {
-    this.formError.set(null);
+  /** Part chez GitHub ; l'ajout reprend automatiquement au retour (`resumeAfterGitHub`). */
+  private async authorizeThenSubmit(): Promise<void> {
+    sessionStorage.setItem(DRAFT_KEY, JSON.stringify(this.form.getRawValue()));
     try {
       await this.auth.authorizeGitHubHooks('/app/repositories');
     } catch (e) {
-      this.formError.set(e instanceof Error ? e.message : 'Autorisation GitHub impossible.');
+      sessionStorage.removeItem(DRAFT_KEY);
+      this.fallBackToManual(e instanceof Error ? e.message : '');
+      this.submitting.set(false);
     }
   }
 
@@ -101,6 +118,33 @@ export class Repositories {
     } catch {
       this.toast.error('Copie impossible : sélectionnez le texte et copiez-le manuellement.');
     }
+  }
+
+  /** Au retour de GitHub : termine l'ajout, ou explique l'échec et propose la méthode manuelle. */
+  private resumeAfterGitHub(): void {
+    const draft = sessionStorage.getItem(DRAFT_KEY);
+    if (!draft) return;
+    sessionStorage.removeItem(DRAFT_KEY);
+    this.form.setValue(JSON.parse(draft) as { fullName: string; defaultBranch: string });
+    this.formOpen.set(true);
+    if (this.auth.githubHookToken()) {
+      void this.submit();
+      return;
+    }
+    // Supabase renvoie la raison dans l'URL (paramètres ou fragment).
+    const reason = [window.location.search, window.location.hash]
+      .map((part) => new URLSearchParams(part.slice(1)).get('error_description'))
+      .find(Boolean);
+    this.fallBackToManual(reason ?? '');
+  }
+
+  private fallBackToManual(reason: string): void {
+    this.manualWebhook.set(true);
+    this.formError.set(
+      /already linked/i.test(reason)
+        ? 'Ce compte GitHub est déjà utilisé par un autre compte GitWatch. Connectez-vous avec « Continuer avec GitHub » pour créer le webhook automatiquement.'
+        : "L'accès à GitHub n'a pas abouti" + (reason ? ` : ${reason}` : '.'),
+    );
   }
 
   /** Efface le secret de la mémoire du composant. */

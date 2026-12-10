@@ -64,8 +64,9 @@ describe('Repositories (parcours fonctionnel)', () => {
     loading.set(false);
     error.set(null);
     user.set(TEST_USER);
-    githubHookToken.set(null);
+    githubHookToken.set('gho_test'); // GitHub déjà autorisé, sauf mention contraire
     authorizeGitHubHooks.mockClear();
+    sessionStorage.clear();
     svc.addRepository.mockReset();
     svc.toggleRepository.mockReset();
     TestBed.configureTestingModule({
@@ -151,14 +152,14 @@ describe('Repositories (parcours fonctionnel)', () => {
     expect(el().querySelector('form')).toBeNull(); // formulaire refermé
   });
 
-  it("propose d'autoriser GitHub tant que ce n'est pas fait", () => {
+  it('passe par GitHub sans rien demander quand l’accès manque', async () => {
+    githubHookToken.set(null);
     click('Ajouter un dépôt');
     fixture.detectChanges();
-    click('Autoriser GitHub');
+    fill('fullName', 'acme/new');
+    await submit();
     expect(authorizeGitHubHooks).toHaveBeenCalledWith('/app/repositories');
-    githubHookToken.set('gho_test');
-    fixture.detectChanges();
-    expect(el().textContent).toContain('sera créé automatiquement');
+    expect(svc.addRepository).not.toHaveBeenCalled();
     expect(el().textContent).not.toContain('Autoriser GitHub');
   });
 
@@ -191,6 +192,40 @@ describe('Repositories (parcours fonctionnel)', () => {
     fill('fullName', 'acme/new');
     await submit();
     expect(el().textContent).toContain('pas administrateur');
+    expect(el().textContent).toContain('s3cret');
+  });
+
+  const comeBackFromGitHub = async (): Promise<HTMLElement> => {
+    sessionStorage.setItem(
+      'gitwatch.repository-draft',
+      JSON.stringify({ fullName: 'acme/new', defaultBranch: 'develop' }),
+    );
+    fixture = TestBed.createComponent(Repositories); // l'application est rechargée
+    fixture.detectChanges();
+    await settle();
+    return el();
+  };
+
+  it('ajoute le dépôt tout seul au retour de GitHub', async () => {
+    svc.addRepository.mockResolvedValue({ repository: {}, webhook: { created: true } });
+    await comeBackFromGitHub();
+    expect(svc.addRepository).toHaveBeenCalledWith('acme/new', 'develop');
+    expect(el().querySelector('form')).toBeNull();
+  });
+
+  it('explique un compte GitHub déjà utilisé et permet l’ajout manuel', async () => {
+    githubHookToken.set(null);
+    window.history.replaceState(null, '', '?error_description=Identity+is+already+linked');
+    svc.addRepository.mockResolvedValue({
+      repository: {},
+      webhook: { url: 'u', secret: 's3cret', events: [] },
+    });
+    const root = await comeBackFromGitHub();
+    window.history.replaceState(null, '', '/');
+    expect(root.querySelector('[role=alert]')?.textContent).toContain('déjà utilisé');
+    expect(svc.addRepository).not.toHaveBeenCalled();
+    await submit();
+    expect(authorizeGitHubHooks).not.toHaveBeenCalled();
     expect(el().textContent).toContain('s3cret');
   });
 
