@@ -31,7 +31,7 @@ GitHub ──webhook──► Gateway (Render) ──► N8N (Render) ──► 
 
 Règles structurantes :
 
-- Le **front lit et écrit Supabase directement** (sécurisé par la RLS). Il n'appelle **jamais N8N**, et **jamais la Gateway pour les données** (seul futur appel prévu : ajout d'un dépôt, voir §8).
+- Le **front lit et écrit Supabase directement** (sécurisé par la RLS). Il n'appelle **jamais N8N**. Il n'appelle la **Gateway** que pour ce que la RLS interdit : ajout d'un dépôt et relance d'analyse (§8).
 - La **Gateway** écrit dans Supabase avec la clé **`service_role`** (contourne la RLS).
 - **N8N** écrit avec le rôle Postgres restreint **`n8n_worker`** — **jamais `service_role`**.
 - **1 compte = 1 tenant.** À l'inscription, un trigger crée le profil, le tenant, l'appartenance `owner` et les réglages.
@@ -45,8 +45,9 @@ Règles structurantes :
 | Hôte Postgres (connexion directe) | `db.svzsuxncspozihxcipnc.supabase.co` (⚠️ **ce n'est pas l'URL de l'API**) |
 | Clé publishable (front) | dans `src/environments/environment*.ts` du front ; publique |
 | Clé `service_role` | Supabase › Project Settings › API Keys. **Secret** : à mettre uniquement dans les variables d'environnement de la Gateway sur Render |
-| Mot de passe du rôle `n8n_worker` | défini à l'application de la migration `n8n_storage` ; à demander au propriétaire du projet ; uniquement dans les variables N8N sur Render |
-| Dépôt Git | à demander à l'équipe (le projet n'est pas encore versionné en local au moment de l'écriture) |
+| Mot de passe du rôle `n8n_worker` | défini par le propriétaire du projet après la migration `n8n_storage` ; à lui demander ; uniquement dans les credentials N8N |
+| URL publique de la Gateway | `https://gitwatch-gateway.devaz.fr` |
+| Dépôt Git (front + migrations) | `https://github.com/Koruji/git-watch` (branche `develop`) |
 
 **À ne jamais faire** : committer un secret (`.env`, clés, mots de passe de rôles), mettre `service_role` dans N8N ou dans le front, coller un secret dans une conversation avec une IA externe.
 
@@ -54,11 +55,14 @@ Si une connexion Postgres directe échoue depuis Render (IPv6), utiliser le **po
 
 ## 4. Schéma de base de données (état réel)
 
-Migrations dans `supabase/migrations/` :
+Migrations dans `supabase/migrations/`, **toutes appliquées** sur le projet Supabase :
 
 1. `20261117000000_init.sql` — schéma, RLS, droits, trigger d'inscription, Realtime.
 2. `20261117180000_oauth_microsoft.sql` — trigger lisant aussi `full_name`/`name` (OAuth) + droit de renommer son tenant. (Le nom du fichier mentionne Microsoft par historique ; l'OAuth utilisé finalement est **GitHub**.)
-3. `n8n_storage` (schéma `n8n`, rôles `n8n_user`, `n8n_worker`, colonnes `analysis_attempts` / `analysis_error` sur `events`) — **citée dans la doc du projet mais absente du dossier `supabase/migrations/` au moment de l'écriture**. Vérifie auprès de l'équipe qu'elle est bien appliquée et récupère-la : c'est elle qui définit les droits exacts de `n8n_worker`. Ne pars pas du principe que ces colonnes/rôles existent sans les avoir vérifiés dans la base (`\d public.events`, `\du`).
+3. `20261117150000_n8n_storage.sql` — schéma `n8n`, rôles `n8n_user` / `n8n_worker`, colonnes `analysis_attempts` / `analysis_error` sur `events`. Appliquée, mais **pas encore versionnée dans le dépôt** : demande le fichier à l'équipe.
+4. `20261208000000_tenant_plan.sql` — colonne `tenants.plan`.
+5. `20261208100000_realtime_repositories.sql` — `repositories` dans la publication Realtime.
+6. `20261208200000_email_notifications.sql` — `analyses.notified_at` et fonctions de notification (§7.1).
 
 > **Règle** : ne modifie jamais une migration déjà appliquée. Toute évolution = **nouveau fichier de migration**, idempotent si possible, **testé avant livraison**, et signalé à l'équipe (§11).
 
@@ -75,7 +79,7 @@ Migrations dans `supabase/migrations/` :
 
 ### Tables (schéma `public`)
 
-**`tenants`** — `id uuid`, `name text`, `created_at`.
+**`tenants`** — `id uuid`, `name text`, `plan plan_id` (`free` | `pro` | `team`, défaut `free`), `created_at`.
 
 **`profiles`** — `id` (= `auth.users.id`), `display_name`, `created_at`.
 
@@ -102,7 +106,7 @@ Migrations dans `supabase/migrations/` :
 | `payload` | jsonb — payload GitHub brut (utile pour N8N / debug) |
 | `status` | `analysis_status`, défaut `pending` |
 | `received_at` | timestamptz, défaut `now()` |
-| *(si migration n8n_storage appliquée)* `analysis_attempts`, `analysis_error` | compteur de tentatives / dernier message d'erreur |
+| `analysis_attempts`, `analysis_error` | compteur de tentatives (défaut `0`) / dernier message d'erreur |
 
 **`analyses`** — une analyse par événement :
 
@@ -117,8 +121,9 @@ Migrations dans `supabase/migrations/` :
 | `summary` | text — résumé lisible (en français, 1–2 phrases) |
 | `model` | text — identifiant du modèle utilisé (ou règle, ex. `regle-nom-branche`) |
 | `created_at` | timestamptz |
+| `notified_at` | timestamptz, nullable — rempli par `claim_event_notification` |
 
-**`event_reads`** — lu / non lu **par utilisateur** (géré par le front). **`user_settings`** — préférences (géré par le front ; `notify_min_urgency` et `email_notifications` sont destinés à être lus plus tard par N8N pour les notifications, voir §9).
+**`event_reads`** — lu / non lu **par utilisateur** (géré par le front). **`user_settings`** — préférences (géré par le front ; `notify_min_urgency` et `email_notifications` pilotent les notifications, voir §7.1).
 
 ### Index
 
@@ -129,7 +134,7 @@ Migrations dans `supabase/migrations/` :
 - La RLS est activée sur **toutes** les tables. Un utilisateur ne voit que les données des tenants dont il est membre (fonctions `is_tenant_member(t)` / `is_tenant_admin(t)`, `SECURITY DEFINER`).
 - Droits côté client (`authenticated`) : **lecture** de tout (filtrée par RLS, sauf `repository_secrets`) ; écriture **uniquement** sur `event_reads` (insert/delete), `user_settings`, `repositories.active`, `profiles.display_name`, `tenants.name`.
 - `service_role` : tous les droits, contourne la RLS → **réservé à la Gateway**.
-- `n8n_worker` : droits minimaux (voir migration `n8n_storage`). Il lui faut a minima : `select` sur `events` et `repositories` (pour lire ce qu'il analyse), `insert` sur `analyses`, `update (status[, analysis_attempts, analysis_error])` sur `events`. **Vérifie ses droits réels** ; si un droit manque, **demande une migration** plutôt que d'utiliser `service_role`.
+- `n8n_worker` : droits minimaux : `select` sur `repositories` ; `select` sur `events` et `update (status, analysis_attempts, analysis_error)` ; `select`, `insert`, `update` sur `analyses` ; `execute` sur les deux fonctions de notification (§7.1). Si un droit manque, **demande une migration** plutôt que d'utiliser `service_role`.
 - **Toute nouvelle table** doit avoir RLS + policies + `grant` **explicites** (le réglage Supabase « Automatically expose new tables » peut être coché ou non).
 - Ne jamais exposer le schéma `n8n` dans l'API Supabase.
 
@@ -161,7 +166,9 @@ Exemple : `POST /webhooks/github/:repositoryId` (une URL par dépôt, ce qui per
 - Logs structurés **sans secrets ni payloads complets**.
 - Mettre à jour `repositories.webhook_status` : `ok` après un `ping` ou une livraison valide, `error` après des échecs de signature répétés, `pending` tant qu'aucun événement n'est reçu.
 
-### 6.3 Endpoint d'ajout de dépôt (tâche à venir, voir §8)
+### 6.3 Endpoints appelés par le front
+
+`POST /repositories` et `POST /events/:id/retry` : contrats au §8.
 
 ## 7. Ce que doit faire N8N
 
@@ -171,7 +178,7 @@ Workflow type :
 
 1. **Webhook** déclenché par la Gateway avec `event_id`.
 2. **Lire** l'événement (`select` sur `events`, avec son dépôt) via `n8n_worker`.
-3. **Appeler le LLM** (fournisseur et clé API : **à décider avec l'équipe**, stockés uniquement dans les credentials N8N). Entrée : type d'événement, branche, titre, métriques, extraits utiles du `payload` (diff/fichiers si disponibles, tronqués). Sortie attendue : **JSON strict** :
+3. **Appeler le LLM** (fournisseur et clé API stockés uniquement dans les credentials N8N). Entrée : type d'événement, branche, titre, métriques, extraits utiles du `payload` (diff/fichiers si disponibles, tronqués). Sortie attendue : **JSON strict** :
    ```json
    {
      "category": "bug|feature|refactor|docs|chore",
@@ -202,12 +209,12 @@ select * from public.claim_event_notification('<event_id>');
 - Colonnes : `email`, `display_name`, `repo_full_name`, `event_type`, `ref`, `title`, `url`, `author_login`, `category`, `urgency`, `labels`, `summary`.
 - **0 ligne = ne rien envoyer** (seuil non atteint, notifications coupées, ou déjà notifié).
 - Si l'envoi échoue (SMTP/API indisponible) : `select public.release_event_notification('<event_id>');` pour pouvoir réessayer ensuite.
-- Le fournisseur d'e-mail (SMTP, Resend, Brevo…) et ses identifiants restent **uniquement dans les credentials N8N**. À décider ensemble.
+- Le fournisseur d'e-mail (SMTP, Resend, Brevo…) et ses identifiants restent **uniquement dans les credentials N8N**.
 - Contenu suggéré : objet `[GitWatch] <urgence> · <repo> : <title>`, résumé, catégorie, labels, lien `url` vers GitHub, lien vers le dashboard. Ne jamais inclure le `payload` brut.
 
-## 8. Tâche à concevoir : ajout d'un dépôt depuis l'interface
+## 8. Endpoints appelés par le front (implémentés)
 
-Aujourd'hui, la création d'un dépôt + de son secret passe uniquement par `service_role`. Le front a un bouton « + Ajouter un dépôt » **désactivé** en attendant. Proposition à valider avec l'équipe :
+La création d'un dépôt et de son secret passe uniquement par `service_role` : le bouton « + Ajouter un dépôt » du front appelle donc la Gateway. Principe :
 
 - **Endpoint Gateway** `POST /repositories` (CORS limité à l'origine du front).
 - Le front envoie le **JWT Supabase** de l'utilisateur (`Authorization: Bearer <access_token>`) et `{ fullName, defaultBranch? }`.
@@ -241,14 +248,14 @@ Côté front, le bouton « Relancer l'analyse » n'est actif que pour un événe
 
 ### 8.3 Décisions
 
-- **Plan par tenant** : validé. Une migration ajoutera `tenants.plan` (enum `free | pro | team`, défaut `free`, **aucun droit d'écriture pour `authenticated`**). La migration est écrite côté front/base ; la Gateway lit ensuite `tenants.plan` à la place de `TENANT_PLAN`. Limites : Free 3, Pro 20, Team illimité.
+- **Plan par tenant** : la colonne `tenants.plan` existe (aucun droit d'écriture pour `authenticated`). La Gateway doit la lire à la place de la variable `TENANT_PLAN` (**à confirmer**). Limites : Free 3, Pro 20, Team illimité.
 - **Forme des erreurs** : `{ code, message }` partout, y compris sur la route webhook.
 - **CORS** : `http://localhost:4200` ; l'URL de production du front sera à ajouter à `ALLOWED_ORIGINS` et aux *Redirect URLs* Supabase.
 
-## 9. Évolutions prévues (non démarrées)
+## 9. Évolutions
 
 - **Réglages d'analyse IA** (optionnel) : table `tenant_settings` (urgence minimale à notifier, langue des résumés…), **à valider avec l'équipe**. N8N la lirait → il faudrait alors ajouter `select` à `n8n_worker` via migration.
-- **Notifications e-mail** : voir §7.1 (contrat prêt, migration `email_notifications`).
+- **Notifications e-mail** : en service (§7.1).
 - **GitHub App** pour créer les webhooks automatiquement (le bouton « Appliquer les labels » a été retiré du front : abandonné).
 
 ## 10. Ce que le front attend (contrat d'affichage)
@@ -276,16 +283,15 @@ Pour que l'affichage soit correct :
 
 ## 12. Points ouverts (à décider avec l'équipe)
 
-- Fournisseur du LLM et clé API (credentials N8N uniquement).
 - Création des webhooks GitHub : manuelle pour le premier test, puis token personnel ou GitHub App.
-- Langage de la Gateway (TypeScript/Fastify par défaut).
+- La Gateway lit-elle bien `tenants.plan` (§8.3) ?
 - Hébergement du front en production (l'URL finale devra être ajoutée aux *Redirect URLs* Supabase ; sans impact sur la Gateway sauf CORS).
-- Statut exact de la migration `n8n_storage` (voir §4).
+- Versionner `20261117150000_n8n_storage.sql` dans `supabase/migrations/`.
 
 ## 13. Checklist de test de bout en bout
 
 1. Créer un compte dans le front (`/signup`) → un tenant et une ligne `tenant_members` (`owner`) existent.
-2. Insérer **à la main** (avec `service_role`) un dépôt + un secret pour ce tenant.
+2. Ajouter un dépôt depuis le front (« + Ajouter un dépôt ») et noter l'URL et le secret du webhook.
 3. Envoyer un faux webhook signé (`curl` avec HMAC) à la Gateway → une ligne `events` `pending` apparaît **et** s'affiche en direct dans le dashboard.
 4. N8N écrit l'analyse → l'événement passe en « analysé » dans le dashboard **sans recharger la page**.
 5. Rejouer le même `X-GitHub-Delivery` → aucun doublon.
@@ -305,7 +311,9 @@ Pour que l'affichage soit correct :
 | `src/app/core/data/plans.ts` | plans Free / Pro / Team (limites indicatives) |
 | `CLAUDE.md`, `README.md` | contexte général et conventions du front |
 
-## 15. Déploiement sur Render (à faire, dans cet ordre)
+## 15. Déploiement sur Render (référence)
+
+> La Gateway est en ligne sur `https://gitwatch-gateway.devaz.fr`. Cette section sert à redéployer ou à reconstruire les services.
 
 > Les noms de variables N8N ci-dessous sont les variables officielles courantes ; **vérifie-les dans la doc N8N de la version déployée** avant de les figer. Tout secret va dans les *Environment Variables* de Render (ou un *Secret File*), **jamais dans Git**.
 
@@ -360,7 +368,7 @@ Une fois déployée, l'**URL de webhook à donner à GitHub** est `https://<gate
 
 **Credentials à créer dans N8N** (jamais en dur dans un workflow) :
 - Postgres « Supabase écriture » → utilisateur **`n8n_worker`** ;
-- clé API du LLM (fournisseur à décider, voir §12).
+- clé API du fournisseur LLM.
 
 ### 15.5 Sécuriser l'appel Gateway → N8N
 
@@ -372,7 +380,7 @@ Penser à **activer** le workflow (URL `/webhook/…`, pas `/webhook-test/…`) 
 
 ### 15.6 Ordre de mise en place recommandé
 
-1. Vérifier que la migration `n8n_storage` est appliquée (schéma `n8n`, rôles) — voir §4.
+1. Vérifier que le schéma `n8n` et les deux rôles existent (§4).
 2. Déployer la **Gateway** avec un endpoint `/health` seul → vérifier le déploiement.
 3. Déployer **N8N** → vérifier qu'il démarre et crée ses tables dans le schéma `n8n`.
 4. Créer le workflow d'analyse (§7) et le tester avec un `event_id` réel inséré à la main.
