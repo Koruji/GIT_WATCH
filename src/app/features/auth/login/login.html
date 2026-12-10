@@ -1,0 +1,57 @@
+<main class="wrap">
+  <form class="card box" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <a class="brand" routerLink="/"><span aria-hidden="true">◉</span> GitWatch</a>
+    <h1>Connexion</h1>
+    <p class="sub">Accédez à l'activité de vos dépôts.</p>
+
+    @if (error(); as message) {
+      <p class="alert" role="alert">{{ message }}</p>
+    }
+
+    <div class="form-field">
+      <label for="email">Email</label>
+      <input
+        id="email"
+        class="input"
+        type="email"
+        autocomplete="username"
+        formControlName="email"
+        [attr.aria-invalid]="form.controls.email.invalid && form.controls.email.touched"
+        [attr.aria-describedby]="
+          form.controls.email.invalid && form.controls.email.touched ? 'email-error' : null
+        "
+      />
+      @if (form.controls.email.touched && form.controls.email.invalid) {
+        <span class="error" id="email-error">Saisissez une adresse email valide.</span>
+      }
+    </div>
+
+    <div class="form-field">
+      <label for="password">Mot de passe</label>
+      <input
+        id="password"
+        class="input"
+        type="password"
+        autocomplete="current-password"
+        formControlName="password"
+        [attr.aria-invalid]="form.controls.password.invalid && form.controls.password.touched"
+        [attr.aria-describedby]="
+          form.controls.password.invalid && form.controls.password.touched ? 'password-error' : null
+        "
+      />
+      @if (form.controls.password.touched && form.controls.password.invalid) {
+        <span class="error" id="password-error">8 caractères minimum.</span>
+      }
+    </div>
+
+    <button type="submit" class="btn primary full" [disabled]="submitting()">
+      {{ submitting() ? 'Connexion…' : 'Se connecter' }}
+    </button>
+
+    <div class="sep" aria-hidden="true"><span>ou</span></div>
+    <button type="button" class="btn full" [disabled]="submitting()" (click)="github()">
+      Continuer avec GitHub
+    </button>
+    <p class="switch">Pas encore de compte ? <a routerLink="/signup">Créer un compte</a></p>
+  </form>
+</main>

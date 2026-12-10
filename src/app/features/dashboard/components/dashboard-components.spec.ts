@@ -2,10 +2,10 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { EMPTY_FILTERS, Repository } from '../../../core/models/git-event.model';
 import { makeEvent } from '../../../../testing/fixtures';
-import { EventDetail } from './event-detail';
-import { EventFiltersBar } from './event-filters';
-import { EventList } from './event-list';
-import { StatsCards } from './stats-cards';
+import { EventDetail } from './event-detail/event-detail';
+import { EventFiltersBar } from './event-filters/event-filters';
+import { EventList } from './event-list/event-list';
+import { StatsCards } from './stats-cards/stats-cards';
 
 const text = (f: ComponentFixture<unknown>): string =>
   (f.nativeElement as HTMLElement).textContent ?? '';

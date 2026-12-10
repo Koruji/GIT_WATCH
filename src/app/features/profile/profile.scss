@@ -1,0 +1,82 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  max-width: 720px;
+}
+h1 {
+  font-size: 1.5rem;
+}
+h2 {
+  font-size: 1rem;
+}
+.sub,
+.muted {
+  margin: 0.125rem 0 0;
+  color: var(--text-muted);
+}
+.identity {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 1rem;
+  align-items: center;
+  padding: 1.25rem;
+}
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #fff;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+dl {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+dt {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+dd {
+  margin: 0;
+  font-weight: 500;
+}
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.25rem;
+}
+.actions {
+  display: flex;
+  justify-content: flex-end;
+}
+.feedback {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  background: var(--success-bg);
+  color: var(--success-fg);
+}
+.feedback.err {
+  background: var(--danger-bg);
+  color: var(--danger-fg);
+}
+.btn.danger {
+  color: var(--danger-fg);
+  border-color: var(--danger-fg);
+}
+@media (max-width: 600px) {
+  dl {
+    grid-template-columns: 1fr;
+  }
+}

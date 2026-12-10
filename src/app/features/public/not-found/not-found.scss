@@ -1,0 +1,18 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 5rem 1rem;
+  text-align: center;
+}
+.code {
+  margin: 0;
+  font-size: 4rem;
+  font-weight: 800;
+  color: var(--primary-text);
+}
+p {
+  margin: 0;
+  color: var(--text-muted);
+}

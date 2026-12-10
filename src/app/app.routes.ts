@@ -1,7 +1,7 @@
 import { Routes } from '@angular/router';
 import { authGuard, guestGuard } from './core/guards/auth.guard';
-import { PublicShell } from './layout/public-shell';
-import { Shell } from './layout/shell';
+import { PublicShell } from './layout/public-shell/public-shell';
+import { Shell } from './layout/shell/shell';
 
 export const routes: Routes = [
   // --- Vitrine publique ---
@@ -13,12 +13,12 @@ export const routes: Routes = [
         path: '',
         pathMatch: 'full',
         title: "GitWatch · Surveillez vos dépôts GitHub avec l'IA",
-        loadComponent: () => import('./features/public/landing').then((m) => m.Landing),
+        loadComponent: () => import('./features/public/landing/landing').then((m) => m.Landing),
       },
       {
         path: 'pricing',
         title: 'Tarifs · GitWatch',
-        loadComponent: () => import('./features/public/pricing').then((m) => m.Pricing),
+        loadComponent: () => import('./features/public/pricing/pricing').then((m) => m.Pricing),
       },
     ],
   },
@@ -28,13 +28,13 @@ export const routes: Routes = [
     path: 'login',
     canActivate: [guestGuard],
     title: 'Connexion · GitWatch',
-    loadComponent: () => import('./features/auth/login').then((m) => m.Login),
+    loadComponent: () => import('./features/auth/login/login').then((m) => m.Login),
   },
   {
     path: 'signup',
     canActivate: [guestGuard],
     title: 'Créer un compte · GitWatch',
-    loadComponent: () => import('./features/auth/signup').then((m) => m.Signup),
+    loadComponent: () => import('./features/auth/signup/signup').then((m) => m.Signup),
   },
 
   // --- Application (réservée aux utilisateurs connectés) ---
@@ -75,7 +75,8 @@ export const routes: Routes = [
       {
         path: '',
         title: 'Page introuvable · GitWatch',
-        loadComponent: () => import('./features/public/not-found').then((m) => m.NotFound),
+        loadComponent: () =>
+          import('./features/public/not-found/not-found').then((m) => m.NotFound),
       },
     ],
   },

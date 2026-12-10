@@ -1,0 +1,56 @@
+@if (loading() && totalCount() === 0) {
+  <p class="empty card" role="status">Chargement des événements…</p>
+} @else if (totalCount() === 0) {
+  <p class="empty card">
+    Aucun événement pour l'instant. Ils apparaîtront ici dès le premier webhook reçu.
+  </p>
+} @else if (events().length === 0) {
+  <p class="empty card">Aucun événement ne correspond aux filtres.</p>
+} @else {
+  <ul class="list card" aria-label="Événements Git">
+    @for (e of events(); track e.id) {
+      <li>
+        <button
+          type="button"
+          class="row"
+          [class.selected]="e.id === selectedId()"
+          [class.unread]="!e.read"
+          [attr.aria-current]="e.id === selectedId() ? 'true' : null"
+          (click)="selected.emit(e.id)"
+        >
+          <span class="icon" aria-hidden="true">{{ icons[e.eventType] }}</span>
+
+          <span class="main">
+            <span class="title">
+              @if (!e.read) {
+                <span class="visually-hidden">Non lu : </span>
+              }
+              <span class="visually-hidden">{{ typeLabels[e.eventType] }} : </span>{{ e.title }}
+            </span>
+            <span class="meta">
+              {{ e.repoFullName }} · <code>{{ e.ref }}</code> · {{ e.author.login }} ·
+              {{ e.receivedAt | timeAgo }}
+            </span>
+          </span>
+
+          <span class="tags">
+            @switch (e.status) {
+              @case ('pending') {
+                <app-badge tone="warn">Analyse en cours…</app-badge>
+              }
+              @case ('failed') {
+                <app-badge tone="critical">Analyse échouée</app-badge>
+              }
+              @default {
+                @if (e.analysis; as a) {
+                  <app-badge [tone]="a.category">{{ categoryLabels[a.category] }}</app-badge>
+                  <app-badge [tone]="a.urgency">{{ urgencyLabels[a.urgency] }}</app-badge>
+                }
+              }
+            }
+          </span>
+        </button>
+      </li>
+    }
+  </ul>
+}

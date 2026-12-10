@@ -1,0 +1,33 @@
+<a class="skip-link" href="#contenu" (click)="skipToContent($event)">Aller au contenu principal</a>
+
+<header class="top">
+  <div class="bar">
+    <a class="brand" routerLink="/"><span aria-hidden="true">◉</span> GitWatch</a>
+
+    <nav aria-label="Navigation du site">
+      <a routerLink="/" fragment="features">Fonctionnalités</a>
+      <a routerLink="/" fragment="how">Comment ça marche</a>
+      <a routerLink="/pricing" routerLinkActive="active">Tarifs</a>
+    </nav>
+
+    <div class="actions">
+      @if (auth.isAuthenticated()) {
+        <a class="btn primary" routerLink="/app">Ouvrir l'application</a>
+      } @else {
+        <a class="btn ghost" routerLink="/login">Connexion</a>
+        <a class="btn primary" routerLink="/signup">Commencer</a>
+      }
+    </div>
+  </div>
+</header>
+
+<main id="contenu" tabindex="-1" #main>
+  <router-outlet />
+</main>
+
+<footer class="foot">
+  <div class="bar">
+    <span class="brand"><span aria-hidden="true">◉</span> GitWatch</span>
+    <span class="muted">Surveillance de dépôts GitHub assistée par IA · © 2026</span>
+  </div>
+</footer>

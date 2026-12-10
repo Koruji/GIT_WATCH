@@ -1,0 +1,61 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+/* Grand écran : la page tient dans la fenêtre, seules la liste et le détail défilent. */
+@media (min-width: 1101px) {
+  :host {
+    height: calc(100dvh - 3rem);
+  }
+  .split {
+    flex: 1;
+    min-height: 420px;
+  }
+}
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+h1 {
+  font-size: 1.5rem;
+}
+.sub {
+  margin: 0.125rem 0 0;
+  color: var(--text-muted);
+}
+.alert {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 0;
+  padding: 0.625rem 0.75rem;
+  border-radius: 8px;
+  background: var(--danger-bg);
+  color: var(--danger-fg);
+}
+.actions {
+  display: flex;
+  gap: 0.5rem;
+}
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr);
+  gap: 1rem;
+  align-items: stretch;
+  min-height: 0;
+}
+@media (max-width: 1100px) {
+  .split {
+    grid-template-columns: 1fr;
+  }
+  /* Mobile : le détail s'affiche au-dessus de la liste. */
+  app-event-detail {
+    order: -1;
+  }
+}

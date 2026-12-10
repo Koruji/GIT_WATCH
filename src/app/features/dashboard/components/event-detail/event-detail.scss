@@ -1,0 +1,135 @@
+.retry-error {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  background: var(--danger-bg);
+  color: var(--danger-fg);
+}
+:host {
+  display: block;
+  min-height: 0;
+  height: 100%;
+}
+/* Mobile : sans événement sélectionné, pas de bloc vide au-dessus de la liste. */
+@media (max-width: 1100px) {
+  :host(:has(.placeholder)) {
+    display: none;
+  }
+}
+.detail {
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+}
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+header div {
+  display: flex;
+  gap: 0.375rem;
+}
+.close {
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 1rem;
+}
+.close:hover {
+  background: var(--surface-2);
+}
+.detail:focus {
+  outline: none;
+}
+.detail:focus-visible {
+  outline: 2px solid var(--primary);
+}
+h2 {
+  font-size: 1.125rem;
+}
+.facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem 1rem;
+  margin: 0;
+}
+.facts dt {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: 0.625rem 0.75rem;
+  background: var(--surface-2);
+  border-radius: 8px;
+}
+.add {
+  color: var(--success-fg);
+  font-weight: 600;
+}
+.del {
+  color: var(--danger-fg);
+  font-weight: 600;
+}
+.analysis {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--analysis-bg);
+}
+h3 {
+  font-size: 0.8125rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--primary-text);
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+}
+.summary {
+  margin: 0;
+}
+.muted {
+  margin: 0;
+  color: var(--text-muted);
+}
+.small {
+  font-size: 0.75rem;
+}
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+footer a {
+  text-decoration: none;
+  color: inherit;
+}
+.placeholder {
+  display: grid;
+  place-items: center;
+  min-height: 240px;
+  padding: 2rem;
+  color: var(--text-muted);
+  text-align: center;
+}

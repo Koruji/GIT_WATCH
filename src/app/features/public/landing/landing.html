@@ -1,0 +1,78 @@
+<section class="hero">
+  <div class="inner hero-grid">
+    <div class="copy">
+      <span class="eyebrow">Surveillance de dépôts assistée par IA</span>
+      <h1>Sachez ce qui change dans vos dépôts, sans lire chaque commit.</h1>
+      <p class="lead">
+        GitWatch suit vos dépôts GitHub, classe chaque push, pull request et nouvelle branche (bug,
+        feature, urgence), propose des labels et résume l'essentiel dans un tableau de bord.
+      </p>
+      <div class="cta">
+        <a class="btn primary big" routerLink="/signup">Commencer gratuitement</a>
+        <a class="btn big" routerLink="/pricing">Voir les tarifs</a>
+      </div>
+      <p class="note">Sans carte bancaire · Votre espace est créé en quelques secondes</p>
+    </div>
+
+    <div class="preview card" aria-label="Aperçu du tableau de bord">
+      <div class="preview-head">
+        <strong>Activité des dépôts</strong>
+        <span class="live"><i></i> En direct</span>
+      </div>
+      <ul>
+        @for (row of preview; track row.title) {
+          <li>
+            <span class="icon" aria-hidden="true">{{ row.icon }}</span>
+            <span class="text">
+              <span class="t">{{ row.title }}</span>
+              <span class="m">{{ row.meta }}</span>
+            </span>
+            <span class="tags">
+              <app-badge [tone]="row.categoryTone">{{ row.category }}</app-badge>
+              <app-badge [tone]="row.urgencyTone">{{ row.urgency }}</app-badge>
+            </span>
+          </li>
+        }
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="features" class="section">
+  <div class="inner">
+    <h2>Tout ce qu'il faut pour garder le contrôle</h2>
+    <p class="sub">Moins de bruit, plus de décisions : GitWatch fait le tri pour vous.</p>
+    <div class="features">
+      @for (f of features; track f.title) {
+        <article class="card feature">
+          <span class="f-icon" aria-hidden="true">{{ f.icon }}</span>
+          <h3>{{ f.title }}</h3>
+          <p>{{ f.text }}</p>
+        </article>
+      }
+    </div>
+  </div>
+</section>
+
+<section id="how" class="section alt">
+  <div class="inner">
+    <h2>Comment ça marche</h2>
+    <ol class="steps">
+      @for (s of steps; track s.title; let i = $index) {
+        <li>
+          <span class="n" aria-hidden="true">{{ i + 1 }}</span>
+          <h3>{{ s.title }}</h3>
+          <p>{{ s.text }}</p>
+        </li>
+      }
+    </ol>
+  </div>
+</section>
+
+<section class="section">
+  <div class="inner final card">
+    <h2>Prêt à voir ce qui se passe dans vos dépôts ?</h2>
+    <p class="sub">Créez votre espace et connectez votre premier dépôt.</p>
+    <a class="btn primary big" routerLink="/signup">Créer mon espace</a>
+  </div>
+</section>
