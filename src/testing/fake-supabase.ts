@@ -130,6 +130,13 @@ export class FakeSupabase {
 
   readonly removeChannel = vi.fn(async () => 'ok');
 
+  /** Les fonctions SQL se configurent comme une table : `respond('rpc.my_invitations', …)`. */
+  rpc(name: string, args?: unknown): Promise<FakeResult> {
+    const call: RecordedCall = { table: `rpc.${name}`, op: 'rpc', filters: [], payload: args };
+    this.calls.push(call);
+    return Promise.resolve(this.resolve(call));
+  }
+
   from(table: string): FakeQuery {
     return new FakeQuery(table, this);
   }

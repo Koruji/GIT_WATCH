@@ -133,6 +133,11 @@ describe('EventDetail', () => {
     expect(button("Relancer l'analyse").disabled).toBe(false);
   });
 
+  it('masque la relance pour un membre en lecture seule', () => {
+    render(makeEvent({ status: 'failed', analysis: null }), { canRetry: false });
+    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('Relancer');
+  });
+
   it('émet retry, toggleRead et closed', () => {
     const emitted: string[] = [];
     const ev = makeEvent({ status: 'failed', analysis: null });

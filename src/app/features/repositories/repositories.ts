@@ -1,6 +1,8 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { WebhookStatus } from '../../core/models/git-event.model';
+import { canManage } from '../../core/models/user.model';
+import { AuthService } from '../../core/services/auth.service';
 import { WebhookSetup } from '../../core/services/gateway.service';
 import { EventsService } from '../../core/services/events.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -32,6 +34,9 @@ export class Repositories {
   private readonly toast = inject(ToastService);
   protected readonly labels = WEBHOOK_LABELS;
   protected readonly tones = WEBHOOK_TONES;
+  private readonly auth = inject(AuthService);
+  /** Seuls les admins ajoutent un dépôt ou changent sa surveillance. */
+  protected readonly manager = computed(() => canManage(this.auth.user()?.role));
 
   private readonly fb = inject(FormBuilder);
   protected readonly form = this.fb.nonNullable.group({

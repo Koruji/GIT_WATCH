@@ -56,6 +56,11 @@ export const routes: Routes = [
           import('./features/repositories/repositories').then((m) => m.Repositories),
       },
       {
+        path: 'members',
+        title: 'Membres · GitWatch',
+        loadComponent: () => import('./features/members/members').then((m) => m.Members),
+      },
+      {
         path: 'profile',
         title: 'Mon profil · GitWatch',
         loadComponent: () => import('./features/profile/profile').then((m) => m.Profile),

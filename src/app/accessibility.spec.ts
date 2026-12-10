@@ -16,6 +16,8 @@ import { AuthService } from './core/services/auth.service';
 import { GatewayService } from './core/services/gateway.service';
 import { SettingsService } from './core/services/settings.service';
 import { Dashboard } from './features/dashboard/dashboard';
+import { Members } from './features/members/members';
+import { InvitationBanner } from './layout/invitation-banner/invitation-banner';
 import { Login } from './features/auth/login/login';
 import { Signup } from './features/auth/signup/signup';
 import { Landing } from './features/public/landing/landing';
@@ -69,6 +71,16 @@ describe('Accessibilité (axe-core)', () => {
     });
     fake.respond('repositories', { data: REPO_ROWS });
     fake.respond('event_reads', { data: [] });
+    fake.respond('rpc.list_workspace_members', {
+      data: [
+        { user_id: 'u1', display_name: 'Ada', email: 'ada@example.com', role: 'owner' },
+        { user_id: 'u2', display_name: 'Bob', email: 'bob@example.com', role: 'member' },
+      ],
+    });
+    fake.respond('tenant_invitations', { data: [{ id: 'i1', email: 'eve@example.com' }] });
+    fake.respond('rpc.my_invitations', {
+      data: [{ id: 'i2', tenant_id: 't2', tenant_name: 'Autre', invited_by_name: 'Bob' }],
+    });
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
@@ -97,6 +109,8 @@ describe('Accessibilité (axe-core)', () => {
     ['Profil', Profile],
     ['Réglages', Settings],
     ['Dépôts', Repositories],
+    ['Membres', Members],
+    ["Bandeau d'invitation", InvitationBanner],
   ];
 
   it.each(pages)('%s : aucune violation', async (_name, component) => {

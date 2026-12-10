@@ -1,7 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Session, isAuthRetryableFetchError } from '@supabase/supabase-js';
 import { environment } from '../../../environments/environment';
-import { User, UserRole } from '../models/user.model';
+import { User, UserRole, Workspace } from '../models/user.model';
 import { SERVER_DOWN_MESSAGE, toErrorMessage } from '../errors/error-message';
 import { SupabaseService } from './supabase.service';
 
@@ -21,10 +21,13 @@ export class AuthService {
   private readonly supabase = inject(SupabaseService).client;
   private readonly _user = signal<User | null>(null);
   private readonly _profileError = signal<string | null>(null);
+  private readonly _workspaces = signal<readonly Workspace[]>([]);
 
   readonly user = this._user.asReadonly();
   /** Erreur de lecture du profil / de l'espace de travail après connexion (affichée dans l'application). */
   readonly profileError = this._profileError.asReadonly();
+  /** Tous les espaces de l'utilisateur (le sien et ceux qu'il a rejoints). */
+  readonly workspaces = this._workspaces.asReadonly();
   readonly isAuthenticated = computed(() => this._user() !== null);
   readonly initials = computed(() => {
     const name = this._user()?.displayName ?? '';
@@ -129,6 +132,20 @@ export class AuthService {
     await this.syncUser();
   }
 
+  /** Affiche un autre espace de travail ; le choix est mémorisé sur cet appareil. */
+  switchWorkspace(tenantId: string): void {
+    const user = this._user();
+    const workspace = this._workspaces().find((w) => w.id === tenantId);
+    if (!user || !workspace) return;
+    localStorage.setItem(this.workspaceKey(user.id), tenantId);
+    this._user.set({
+      ...user,
+      role: workspace.role,
+      tenantId: workspace.id,
+      tenantName: workspace.name,
+    });
+  }
+
   async logout(): Promise<void> {
     // Révocation côté serveur ; si elle échoue (réseau), on oublie au moins la session locale :
     // l'utilisateur doit toujours pouvoir se déconnecter.
@@ -137,6 +154,7 @@ export class AuthService {
       .catch(() => ({ error: new Error('signOut') }));
     if (result.error) await this.supabase.auth.signOut({ scope: 'local' }).catch(() => undefined);
     this._user.set(null);
+    this._workspaces.set([]);
     this._profileError.set(null);
   }
 
@@ -184,6 +202,7 @@ export class AuthService {
   private async applySession(session: Session | null): Promise<void> {
     if (!session) {
       this._user.set(null);
+      this._workspaces.set([]);
       this._profileError.set(null);
       return;
     }
@@ -193,29 +212,42 @@ export class AuthService {
         .from('tenant_members')
         .select('role, tenants(id, name)')
         .eq('user_id', session.user.id)
-        .limit(1)
-        .maybeSingle<MembershipRow>(),
+        .returns<MembershipRow[]>(),
     ]);
+    const workspaces = (membership.data ?? [])
+      .flatMap((m) => (m.tenants ? [{ ...m.tenants, role: m.role }] : []))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    // Espace mémorisé ; à défaut (ou si l'accès a été retiré), le sien.
+    const stored = localStorage.getItem(this.workspaceKey(session.user.id));
+    const current =
+      workspaces.find((w) => w.id === stored) ??
+      workspaces.find((w) => w.role === 'owner') ??
+      workspaces[0];
     const failure = profile.error ?? membership.error;
     this._profileError.set(
       failure
         ? toErrorMessage(failure, 'Impossible de charger votre profil et votre espace de travail.')
-        : !membership.data?.tenants
+        : !current
           ? "Aucun espace de travail n'est associé à votre compte. Contactez le support."
           : null,
     );
+    this._workspaces.set(workspaces);
     this._user.set({
       id: session.user.id,
       email: session.user.email ?? '',
       displayName: profile.data?.display_name ?? session.user.email ?? 'Utilisateur',
-      role: membership.data?.role ?? 'member',
-      tenantId: membership.data?.tenants?.id ?? '',
-      tenantName: membership.data?.tenants?.name ?? '',
+      role: current?.role ?? 'member',
+      tenantId: current?.id ?? '',
+      tenantName: current?.name ?? '',
       hasPassword:
         (session.user.app_metadata['providers'] as string[] | undefined)?.includes('email') ??
         false,
       createdAt: session.user.created_at,
     });
+  }
+
+  private workspaceKey(userId: string): string {
+    return `gitwatch.workspace.${userId}`;
   }
 
   /** Sonde l'endpoint de santé de Supabase Auth (réponse 2xx attendue, délai max 5 s). */

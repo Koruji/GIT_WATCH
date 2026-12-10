@@ -1,0 +1,20 @@
+@for (invitation of svc.received(); track invitation.id) {
+  <section class="card invitation" aria-label="Invitation">
+    <p>
+      @if (invitation.invitedBy) {
+        <strong>{{ invitation.invitedBy }}</strong> vous invite à rejoindre
+      } @else {
+        Vous êtes invité à rejoindre
+      }
+      <strong>{{ invitation.tenantName }}</strong> en lecture seule.
+    </p>
+    <div class="actions">
+      <button type="button" class="btn" [disabled]="busy()" (click)="decline(invitation)">
+        Refuser
+      </button>
+      <button type="button" class="btn primary" [disabled]="busy()" (click)="accept(invitation)">
+        Accepter
+      </button>
+    </div>
+  </section>
+}

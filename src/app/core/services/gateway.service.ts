@@ -29,9 +29,16 @@ export class GatewayService {
   private readonly supabase = inject(SupabaseService).client;
 
   /** `POST /repositories` : l'erreur levée porte le message français renvoyé par la Gateway. */
-  async addRepository(fullName: string, defaultBranch?: string): Promise<AddRepositoryResult> {
-    const body: { fullName: string; defaultBranch?: string } = { fullName: fullName.trim() };
+  async addRepository(
+    fullName: string,
+    defaultBranch?: string,
+    tenantId?: string,
+  ): Promise<AddRepositoryResult> {
+    const body: { fullName: string; defaultBranch?: string; tenantId?: string } = {
+      fullName: fullName.trim(),
+    };
     if (defaultBranch?.trim()) body.defaultBranch = defaultBranch.trim();
+    if (tenantId) body.tenantId = tenantId;
     return this.post<AddRepositoryResult>('/repositories', body);
   }
 

@@ -28,8 +28,9 @@ describe('AuthService', () => {
     fake = new FakeSupabase();
     fake.respond('profiles', { data: { display_name: 'Ada Lovelace' } });
     fake.respond('tenant_members', {
-      data: { role: 'owner', tenants: { id: 't1', name: 'Acme' } },
+      data: [{ role: 'owner', tenants: { id: 't1', name: 'Acme' } }],
     });
+    localStorage.clear();
     TestBed.configureTestingModule({ providers: [provideFakeSupabase(fake)] });
   });
 
@@ -63,7 +64,7 @@ describe('AuthService', () => {
   });
 
   it('signale un compte sans espace de travail', async () => {
-    fake.respond('tenant_members', { data: null });
+    fake.respond('tenant_members', { data: [] });
     const auth = await create(true);
     expect(auth.profileError()).toMatch(/Aucun espace de travail/);
   });
@@ -72,11 +73,52 @@ describe('AuthService', () => {
     fake.respond('tenant_members', { error: { message: 'x', status: 503 } });
     const auth = await create(true);
     fake.respond('tenant_members', {
-      data: { role: 'admin', tenants: { id: 't1', name: 'Acme' } },
+      data: [{ role: 'admin', tenants: { id: 't1', name: 'Acme' } }],
     });
     await auth.refresh();
     expect(auth.profileError()).toBeNull();
     expect(auth.user()?.role).toBe('admin');
+  });
+
+  describe('espaces de travail', () => {
+    beforeEach(() => {
+      fake.respond('tenant_members', {
+        data: [
+          { role: 'member', tenants: { id: 't2', name: 'Autre équipe' } },
+          { role: 'owner', tenants: { id: 't1', name: 'Mon espace' } },
+        ],
+      });
+    });
+
+    it('affiche son propre espace par défaut', async () => {
+      const auth = await create(true);
+      expect(auth.workspaces()).toHaveLength(2);
+      expect(auth.user()).toMatchObject({ tenantId: 't1', role: 'owner' });
+    });
+
+    it('change d’espace avec le rôle correspondant et mémorise le choix', async () => {
+      const auth = await create(true);
+      auth.switchWorkspace('t2');
+      expect(auth.user()).toMatchObject({
+        tenantId: 't2',
+        tenantName: 'Autre équipe',
+        role: 'member',
+      });
+      await auth.refresh();
+      expect(auth.user()?.tenantId).toBe('t2');
+    });
+
+    it('ignore un espace dont on n’est pas membre', async () => {
+      const auth = await create(true);
+      auth.switchWorkspace('inconnu');
+      expect(auth.user()?.tenantId).toBe('t1');
+    });
+
+    it('revient à son espace quand l’accès mémorisé a été retiré', async () => {
+      localStorage.setItem('gitwatch.workspace.u1', 'retiré');
+      const auth = await create(true);
+      expect(auth.user()?.tenantId).toBe('t1');
+    });
   });
 
   describe('login', () => {

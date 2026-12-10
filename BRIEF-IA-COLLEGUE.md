@@ -34,7 +34,7 @@ Règles structurantes :
 - Le **front lit et écrit Supabase directement** (sécurisé par la RLS). Il n'appelle **jamais N8N**. Il n'appelle la **Gateway** que pour ce que la RLS interdit : ajout d'un dépôt et relance d'analyse (§8).
 - La **Gateway** écrit dans Supabase avec la clé **`service_role`** (contourne la RLS).
 - **N8N** écrit avec le rôle Postgres restreint **`n8n_worker`** — **jamais `service_role`**.
-- **1 compte = 1 tenant.** À l'inscription, un trigger crée le profil, le tenant, l'appartenance `owner` et les réglages.
+- **Un utilisateur peut appartenir à plusieurs tenants.** À l'inscription, un trigger crée le profil, son tenant, l'appartenance `owner` et les réglages. Il peut ensuite être invité dans d'autres tenants comme `member` (lecture seule) : voir §8.4, **à traiter côté Gateway**.
 - Les événements, analyses et dépôts sont **créés uniquement par la Gateway / N8N**. Le front n'a aucun droit d'insertion dessus.
 
 ## 3. Accès et informations de connexion
@@ -63,6 +63,7 @@ Migrations dans `supabase/migrations/`, **toutes appliquées** sur le projet Sup
 4. `20261208000000_tenant_plan.sql` — colonne `tenants.plan`.
 5. `20261208100000_realtime_repositories.sql` — `repositories` dans la publication Realtime.
 6. `20261208200000_email_notifications.sql` — `analyses.notified_at` et fonctions de notification (§7.1).
+7. `20261210000000_workspace_invitations.sql` — table `tenant_invitations` et fonctions d'invitation / gestion des membres. Aucun changement pour `n8n_worker`. Les notifications (§7.1) partent aussi aux membres invités.
 
 > **Règle** : ne modifie jamais une migration déjà appliquée. Toute évolution = **nouveau fichier de migration**, idempotent si possible, **testé avant livraison**, et signalé à l'équipe (§11).
 
@@ -225,7 +226,7 @@ La création d'un dépôt et de son secret passe uniquement par `service_role` :
 
 ### 8.1 Contrat implémenté : `POST /repositories`
 
-Corps `{ fullName, defaultBranch? }` (`fullName` trimé, format `^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$`). `tenant_id` n'est jamais accepté : il est déduit du JWT.
+Corps `{ fullName, defaultBranch? }` (`fullName` trimé, format `^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$`). Le tenant est déduit du JWT ; un `tenantId` optionnel permet de le choisir parmi ceux de l'utilisateur (§8.4, à implémenter).
 
 Réponse `201` :
 
@@ -251,6 +252,15 @@ Côté front, le bouton « Relancer l'analyse » n'est actif que pour un événe
 - **Plan par tenant** : la colonne `tenants.plan` existe (aucun droit d'écriture pour `authenticated`). La Gateway doit la lire à la place de la variable `TENANT_PLAN` (**à confirmer**). Limites : Free 3, Pro 20, Team illimité.
 - **Forme des erreurs** : `{ code, message }` partout, y compris sur la route webhook.
 - **CORS** : `http://localhost:4200` ; l'URL de production du front sera à ajouter à `ALLOWED_ORIGINS` et aux *Redirect URLs* Supabase.
+
+### 8.4 À faire côté Gateway : utilisateurs multi-tenants
+
+Depuis les invitations, un utilisateur peut avoir plusieurs lignes dans `tenant_members`. « Le tenant de l'utilisateur » n'est donc plus unique.
+
+1. **`POST /repositories`** : accepter un champ optionnel `tenantId` (uuid). Le front l'envoie quand l'utilisateur a plusieurs tenants. La Gateway **doit vérifier** que l'utilisateur est `owner` ou `admin` **de ce tenant** (sinon `403 FORBIDDEN`) ; ne jamais faire confiance à la valeur seule. Sans `tenantId` : utiliser le tenant dont il est `owner` (s'il en possède plusieurs : `400 INVALID_BODY`). Le plan et sa limite sont ceux du tenant visé.
+2. **`POST /events/:id/retry`** : exiger le rôle `owner` ou `admin` sur le tenant **de l'événement** (sinon `403 FORBIDDEN`). Un `member` est en lecture seule ; le front masque le bouton, mais seule la Gateway peut l'interdire réellement.
+
+Tant que le point 1 n'est pas en place, un ajout de dépôt par un utilisateur multi-tenant peut échouer (champ refusé) ou viser le mauvais tenant. Les utilisateurs à un seul tenant ne sont pas concernés : le corps de la requête ne change pas pour eux.
 
 ## 9. Évolutions
 
