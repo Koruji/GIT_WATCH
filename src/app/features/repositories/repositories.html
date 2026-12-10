@@ -1,14 +1,22 @@
 <header class="head">
   <div>
     <h1>Dépôts surveillés</h1>
-    <p class="sub">Choisissez les dépôts dont les événements sont analysés.</p>
+    <p class="sub">
+      @if (manager()) {
+        Choisissez les dépôts dont les événements sont analysés.
+      } @else {
+        Lecture seule : seuls les administrateurs de l'espace gèrent les dépôts.
+      }
+    </p>
   </div>
-  <button type="button" class="btn primary" (click)="openForm()" [disabled]="formOpen()">
-    + Ajouter un dépôt
-  </button>
+  @if (manager()) {
+    <button type="button" class="btn primary" (click)="openForm()" [disabled]="formOpen()">
+      + Ajouter un dépôt
+    </button>
+  }
 </header>
 
-@if (formOpen()) {
+@if (manager() && formOpen()) {
   <form class="card panel" [formGroup]="form" (ngSubmit)="submit()" novalidate>
     <h2>Ajouter un dépôt</h2>
     @if (formError(); as message) {
@@ -57,7 +65,7 @@
   </form>
 }
 
-@if (setup(); as webhook) {
+@if (manager() && setup(); as webhook) {
   <section class="card panel" aria-labelledby="setup-title">
     <h2 id="setup-title">Dernière étape : configurer le webhook sur GitHub</h2>
     <p class="warn" role="alert">
@@ -137,6 +145,7 @@
                 <input
                   type="checkbox"
                   [checked]="repo.active"
+                  [disabled]="!manager()"
                   (change)="svc.toggleRepository(repo.id)"
                 />
                 <span class="visually-hidden">Surveiller {{ repo.fullName }}</span>

@@ -1,8 +1,10 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { flushAsync } from '../../../testing/fixtures';
+import { TEST_USER, flushAsync } from '../../../testing/fixtures';
 import { Repository } from '../../core/models/git-event.model';
+import { User } from '../../core/models/user.model';
+import { AuthService } from '../../core/services/auth.service';
 import { EventsService } from '../../core/services/events.service';
 import { ToastService } from '../../core/services/toast.service';
 import { Repositories } from './repositories';
@@ -23,6 +25,7 @@ describe('Repositories (parcours fonctionnel)', () => {
   const repositories = signal<readonly Repository[]>(REPOS);
   const loading = signal(false);
   const error = signal<string | null>(null);
+  const user = signal<User | null>(TEST_USER);
   const svc = {
     repositories,
     loading,
@@ -58,9 +61,15 @@ describe('Repositories (parcours fonctionnel)', () => {
     repositories.set(REPOS);
     loading.set(false);
     error.set(null);
+    user.set(TEST_USER);
     svc.addRepository.mockReset();
     svc.toggleRepository.mockReset();
-    TestBed.configureTestingModule({ providers: [{ provide: EventsService, useValue: svc }] });
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: EventsService, useValue: svc },
+        { provide: AuthService, useValue: { user } },
+      ],
+    });
     fixture = TestBed.createComponent(Repositories);
     fixture.detectChanges();
   });
@@ -69,6 +78,15 @@ describe('Repositories (parcours fonctionnel)', () => {
     expect(el().querySelectorAll('tbody tr')).toHaveLength(2);
     expect(el().textContent).toContain('Webhook actif');
     expect(el().textContent).toContain('Webhook en erreur');
+  });
+
+  it('est en lecture seule pour un membre', () => {
+    user.set({ ...TEST_USER, role: 'member' });
+    fixture.detectChanges();
+    expect(el().textContent).toContain('Lecture seule');
+    expect(el().textContent).not.toContain('Ajouter un dépôt');
+    const boxes = el().querySelectorAll<HTMLInputElement>('input[type=checkbox]');
+    expect(Array.from(boxes).every((b) => b.disabled)).toBe(true);
   });
 
   it('affiche les états vide et chargement', () => {

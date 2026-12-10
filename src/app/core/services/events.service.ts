@@ -106,8 +106,8 @@ const toRepository = (row: RepositoryRow): Repository => ({
 });
 
 /**
- * Source unique de vérité côté UI : lit Supabase (la RLS filtre par tenant),
- * garde la liste à jour via Realtime. Aucun filtre par tenant dans les requêtes.
+ * Source unique de vérité côté UI : lit Supabase et garde la liste à jour via Realtime.
+ * La RLS limite aux espaces de l'utilisateur ; les requêtes filtrent sur l'espace affiché.
  */
 @Injectable({ providedIn: 'root' })
 export class EventsService implements OnDestroy {
@@ -126,6 +126,11 @@ export class EventsService implements OnDestroy {
   private readonly _error = signal<string | null>(null);
   private readonly _realtimeDown = signal(false);
   private channel: RealtimeChannel | null = null;
+  /** Change à chaque arrêt : une réponse arrivée après un changement d'espace est ignorée. */
+  private generation = 0;
+
+  private readonly userId = computed(() => this.auth.user()?.id ?? null);
+  private readonly tenantId = computed(() => this.auth.user()?.tenantId || null);
 
   readonly loading = this._loading.asReadonly();
   /** Erreur de chargement (affichée en ligne avec « Réessayer »). Les échecs d'action passent par les toasts. */
@@ -201,12 +206,13 @@ export class EventsService implements OnDestroy {
   });
 
   constructor() {
-    // Charge les données à la connexion, les vide et se désabonne à la déconnexion.
+    // Charge les données à la connexion et à chaque changement d'espace, les vide à la déconnexion.
     effect(() => {
-      const userId = this.auth.user()?.id ?? null;
+      const userId = this.userId();
+      const tenantId = this.tenantId();
       untracked(() => {
-        if (userId) void this.start(userId);
-        else this.stop();
+        this.stop();
+        if (userId && tenantId) void this.start(userId);
       });
     });
   }
@@ -263,8 +269,12 @@ export class EventsService implements OnDestroy {
 
   /** Ajoute un dépôt via la Gateway ; la ligne apparaît tout de suite dans la liste. */
   async addRepository(fullName: string, defaultBranch?: string): Promise<AddRepositoryResult> {
-    const result = await this.gateway.addRepository(fullName, defaultBranch);
+    const tenantId = this.tenantId();
+    // Avec plusieurs espaces, la Gateway doit savoir lequel est visé.
+    const target = this.auth.workspaces().length > 1 ? (tenantId ?? undefined) : undefined;
+    const result = await this.gateway.addRepository(fullName, defaultBranch, target);
     const { repository } = result;
+    if (this.tenantId() !== tenantId) return result; // espace changé pendant l'ajout
     this._repositories.update((list) =>
       [...list, { ...repository, active: true }].sort((a, b) =>
         a.fullName.localeCompare(b.fullName),
@@ -292,11 +302,15 @@ export class EventsService implements OnDestroy {
   }
 
   private async start(userId: string): Promise<void> {
+    const generation = this.generation;
     await this.load(userId);
-    this.subscribe();
+    if (generation === this.generation) this.subscribe();
   }
 
   private stop(): void {
+    this.generation++;
+    this._loading.set(false);
+    this._filters.update((f) => ({ ...f, repoId: null }));
     if (this.channel) {
       const channel = this.channel;
       this.channel = null; // avant removeChannel : le statut CLOSED qui suit n'est pas une panne
@@ -311,18 +325,28 @@ export class EventsService implements OnDestroy {
   }
 
   private async load(userId: string): Promise<void> {
+    const tenantId = this.tenantId();
+    if (!tenantId) return;
+    const generation = this.generation;
     this._loading.set(true);
     this._error.set(null);
     const [events, repos, reads] = await Promise.all([
       this.supabase
         .from('events')
         .select(EVENT_SELECT)
+        .eq('tenant_id', tenantId)
         .order('received_at', { ascending: false })
         .limit(200)
         .returns<EventRow[]>(),
-      this.supabase.from('repositories').select('*').order('full_name').returns<RepositoryRow[]>(),
+      this.supabase
+        .from('repositories')
+        .select('*')
+        .eq('tenant_id', tenantId)
+        .order('full_name')
+        .returns<RepositoryRow[]>(),
       this.supabase.from('event_reads').select('event_id').eq('user_id', userId),
     ]);
+    if (generation !== this.generation) return;
     if (events.error || repos.error || reads.error) {
       const failure = events.error ?? repos.error ?? reads.error;
       this._error.set(
@@ -336,26 +360,37 @@ export class EventsService implements OnDestroy {
     this._loading.set(false);
   }
 
-  /** Realtime : la RLS s'applique, on ne reçoit que les lignes de ses tenants. */
+  /** Realtime : la RLS s'applique, et on se limite à l'espace affiché. */
   private subscribe(): void {
-    if (this.channel) return;
+    const tenantId = this.tenantId();
+    if (this.channel || !tenantId) return;
+    const filter = `tenant_id=eq.${tenantId}`;
     const channel = this.supabase
-      .channel('gitwatch-live')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'events' }, (payload) => {
-        if (payload.eventType === 'DELETE') {
-          const id = (payload.old as { id?: string }).id;
-          if (id) this._data.update((list) => list.filter((e) => e.id !== id));
-        } else {
-          void this.refreshEvent((payload.new as { id: string }).id);
-        }
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'analyses' }, (payload) => {
-        const eventId = (payload.new as { event_id?: string }).event_id;
-        if (eventId) void this.refreshEvent(eventId);
-      })
+      // Nom unique : supabase-js réutiliserait un canal du même nom encore en cours de fermeture.
+      .channel(`gitwatch-live-${tenantId}-${this.generation}`)
       .on(
         'postgres_changes',
-        { event: 'UPDATE', schema: 'public', table: 'repositories' },
+        { event: '*', schema: 'public', table: 'events', filter },
+        (payload) => {
+          if (payload.eventType === 'DELETE') {
+            const id = (payload.old as { id?: string }).id;
+            if (id) this._data.update((list) => list.filter((e) => e.id !== id));
+          } else {
+            void this.refreshEvent((payload.new as { id: string }).id);
+          }
+        },
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'analyses', filter },
+        (payload) => {
+          const eventId = (payload.new as { event_id?: string }).event_id;
+          if (eventId) void this.refreshEvent(eventId);
+        },
+      )
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'repositories', filter },
         (payload) => {
           const row = payload.new as RepositoryRow;
           this._repositories.update((list) =>
@@ -382,11 +417,16 @@ export class EventsService implements OnDestroy {
 
   /** Recharge un événement avec son analyse (le payload Realtime n'inclut pas les jointures). */
   private async refreshEvent(id: string): Promise<void> {
+    const tenantId = this.tenantId();
+    if (!tenantId) return;
+    const generation = this.generation;
     const { data, error } = await this.supabase
       .from('events')
       .select(EVENT_SELECT)
       .eq('id', id)
+      .eq('tenant_id', tenantId)
       .maybeSingle<EventRow>();
+    if (generation !== this.generation) return;
     if (error) {
       this.toast.error(toErrorMessage(error, "Impossible d'actualiser un événement."));
       return;

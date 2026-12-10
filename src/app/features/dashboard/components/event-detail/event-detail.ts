@@ -19,6 +19,8 @@ import { Badge } from '../../../../shared/ui/badge/badge';
 })
 export class EventDetail {
   readonly event = input<GitEvent | null>(null);
+  /** false pour un membre en lecture seule : le bouton de relance est masqué. */
+  readonly canRetry = input(true);
   readonly retrying = input(false);
   readonly retryError = input<string | null>(null);
 

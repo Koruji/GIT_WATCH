@@ -23,7 +23,7 @@ GitHub ──webhook──────► Gateway ──► N8N ──► LLM / 
 - Le **front lit et écrit Supabase directement** (sécurisé par la RLS). Il n'appelle **jamais** N8N.
 - Il n'appelle la **Gateway** (`https://gitwatch-gateway.devaz.fr`) que pour ce que la RLS interdit : `POST /repositories` et `POST /events/:id/retry`.
 - La Gateway écrit avec la clé `service_role`, N8N avec le rôle Postgres restreint `n8n_worker` (jamais `service_role`).
-- **1 compte = 1 tenant.** Le trigger `handle_new_user` crée à l'inscription : profil, tenant (nom = `workspace_name`, sinon « Espace de <nom> »), appartenance `owner`, réglages.
+- **Espaces collaboratifs** : un compte a son propre tenant et peut en rejoindre d'autres comme `member` (lecture seule) sur invitation. Le front filtre sur l'espace affiché. Le trigger `handle_new_user` crée à l'inscription : profil, tenant (nom = `workspace_name`, sinon « Espace de <nom> »), appartenance `owner`, réglages.
 
 ## 3. Stack et conventions
 
@@ -41,11 +41,11 @@ GitHub ──webhook──────► Gateway ──► N8N ──► LLM / 
 
 | Chemin | Rôle |
 |---|---|
-| `app.routes.ts` | `''`, `pricing` (PublicShell) ; `login`, `signup` (guestGuard) ; `app` (Shell, authGuard) : dashboard (`''`), `repositories`, `profile`, `settings` ; `**` → 404 (dernière route) |
-| `core/services/` | `supabase` (client), `auth` (e-mail + GitHub OAuth), `events` (lecture + Realtime), `settings`, `gateway`, `toast` |
+| `app.routes.ts` | `''`, `pricing` (PublicShell) ; `login`, `signup` (guestGuard) ; `app` (Shell, authGuard) : dashboard (`''`), `repositories`, `members`, `profile`, `settings` ; `**` → 404 (dernière route) |
+| `core/services/` | `supabase` (client), `auth` (e-mail + GitHub OAuth), `events` (lecture + Realtime), `settings`, `gateway`, `members` (membres et invitations), `toast` |
 | `core/errors/` | messages d'erreur en français, gestionnaires global et de navigation |
 | `core/models/`, `core/data/plans.ts`, `core/guards/` | types, plans Free / Pro / Team, `authGuard` / `guestGuard` |
-| `features/` | `public/` (landing, pricing, 404), `auth/`, `dashboard/`, `repositories/`, `profile/`, `settings/` |
+| `features/` | `public/` (landing, pricing, 404), `auth/`, `dashboard/`, `repositories/`, `members/`, `profile/`, `settings/` |
 | `layout/`, `shared/` | coques publique et applicative ; badge, popups, pipe `timeAgo` |
 | `../testing/` | faux Supabase et données de test |
 
@@ -63,18 +63,20 @@ L'interface est **validée visuellement** par l'utilisateur : ne change pas le d
 | `20261208000000_tenant_plan.sql` | `tenants.plan` (`free` / `pro` / `team`), non modifiable par le client |
 | `20261208100000_realtime_repositories.sql` | `repositories` dans la publication Realtime |
 | `20261208200000_email_notifications.sql` | `analyses.notified_at`, fonctions `claim_event_notification` / `release_event_notification` |
+| `20261210000000_workspace_invitations.sql` | `tenant_invitations`, fonctions d'invitation et de gestion des membres |
 
 > **Ne modifie jamais une migration appliquée.** Toute évolution = **nouveau fichier**, idempotent si possible, testé avant livraison.
 
-Tables : `tenants`, `profiles`, `tenant_members`, `repositories`, `repository_secrets` (aucune policy), `events`, `analyses`, `event_reads`, `user_settings`.
+Tables : `tenants`, `profiles`, `tenant_members`, `repositories`, `repository_secrets` (aucune policy), `events`, `analyses`, `event_reads`, `user_settings`, `tenant_invitations`.
 
-Droits côté client (`authenticated`) : lecture filtrée par RLS (sauf `repository_secrets`) ; écriture seulement sur `event_reads` (insert/delete), `user_settings`, `repositories.active`, `profiles.display_name`, `tenants.name` (owner/admin).
+Droits côté client (`authenticated`) : lecture filtrée par RLS (sauf `repository_secrets`) ; écriture seulement sur `event_reads` (insert/delete), `user_settings`, `repositories.active`, `profiles.display_name`, `tenants.name` (owner/admin), `tenant_invitations` (insert/delete, owner/admin).
 
 ## 6. État du projet
 
 Fait : front branché sur Supabase (auth e-mail et GitHub, dashboard, lu/non lu, temps réel), ajout de dépôt et relance d'analyse via la Gateway, notifications e-mail (réception confirmée), gestion des erreurs, accessibilité, tests unitaires / fonctionnels / axe-core, CI.
 
 Reste à faire :
+- Gateway : accepter `tenantId` sur `POST /repositories` et réserver la relance aux owner/admin (brief §8).
 - Confirmer que la Gateway lit `tenants.plan` pour la limite de dépôts.
 - Création automatique du webhook GitHub (token personnel ou GitHub App) ; aujourd'hui manuelle.
 - Suppression d'un dépôt depuis l'interface (l'écran la mentionne, aucun bouton).

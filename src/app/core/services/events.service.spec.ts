@@ -15,6 +15,7 @@ describe('EventsService', () => {
   let svc: EventsService;
   let toast: ToastService;
   const user = signal<User | null>(null);
+  const workspaces = signal([{ id: 't1', name: 'Espace de test', role: 'owner' }]);
   const gateway = { addRepository: vi.fn(), retryEvent: vi.fn() };
   const settings = signal({ ...DEFAULT_SETTINGS });
 
@@ -71,19 +72,49 @@ describe('EventsService', () => {
     fake.respond('repositories', { data: REPO_ROWS });
     fake.respond('event_reads', { data: [{ event_id: 'e1' }] });
     user.set(null);
+    workspaces.set([{ id: 't1', name: 'Espace de test', role: 'owner' }]);
     settings.set({ ...DEFAULT_SETTINGS });
     gateway.addRepository.mockReset();
     gateway.retryEvent.mockReset();
     TestBed.configureTestingModule({
       providers: [
         provideFakeSupabase(fake),
-        { provide: AuthService, useValue: { user } },
+        { provide: AuthService, useValue: { user, workspaces } },
         { provide: SettingsService, useValue: { settings } },
         { provide: GatewayService, useValue: gateway },
       ],
     });
     svc = TestBed.inject(EventsService);
     toast = TestBed.inject(ToastService);
+  });
+
+  describe('espaces de travail', () => {
+    it("ne demande que les données de l'espace affiché", async () => {
+      await signIn();
+      for (const table of ['events', 'repositories']) {
+        expect(fake.callsTo(table)[0].filters).toContainEqual(['tenant_id', 't1']);
+      }
+    });
+
+    it("recharge les données quand on change d'espace", async () => {
+      await signIn();
+      user.set({ ...TEST_USER, tenantId: 't2', role: 'member' });
+      TestBed.tick();
+      await vi.waitFor(() => expect(svc.loading()).toBe(false));
+      await flush();
+      expect(fake.callsTo('events').at(-1)?.filters).toContainEqual(['tenant_id', 't2']);
+      expect(fake.removeChannel).toHaveBeenCalled();
+    });
+
+    it("précise l'espace à la Gateway seulement quand il y en a plusieurs", async () => {
+      await signIn();
+      gateway.addRepository.mockRejectedValue(new Error('stop'));
+      await expect(svc.addRepository('acme/x')).rejects.toThrow('stop');
+      expect(gateway.addRepository).toHaveBeenLastCalledWith('acme/x', undefined, undefined);
+      workspaces.update((list) => [...list, { id: 't2', name: 'Autre', role: 'member' }]);
+      await expect(svc.addRepository('acme/x')).rejects.toThrow('stop');
+      expect(gateway.addRepository).toHaveBeenLastCalledWith('acme/x', undefined, 't1');
+    });
   });
 
   describe('chargement', () => {

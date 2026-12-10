@@ -46,6 +46,7 @@
   <app-event-detail
     [event]="svc.selectedEvent()"
     (closed)="svc.select(null)"
+    [canRetry]="manager()"
     [retrying]="retrying()"
     [retryError]="retryError()"
     (toggleRead)="onToggleRead($event)"

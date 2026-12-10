@@ -65,6 +65,13 @@ describe('GatewayService', () => {
     await expect(gateway.addRepository('acme/api')).rejects.toThrow(SERVER_DOWN_MESSAGE);
   });
 
+  it('affiche le message de la Gateway pour une limite de relances (429)', async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse(429, { code: 'RETRY_LIMIT', message: 'Limite de relances atteinte.' }),
+    );
+    await expect(gateway.retryEvent('e1')).rejects.toThrow('Limite de relances atteinte.');
+  });
+
   it('signale une session expirée (401) et une limite de débit (429)', async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse(401, { message: 'jwt malformed' }));
     await expect(gateway.addRepository('acme/api')).rejects.toThrow(/session a expiré/);

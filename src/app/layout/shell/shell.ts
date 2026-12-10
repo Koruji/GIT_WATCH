@@ -2,11 +2,12 @@ import { ChangeDetectionStrategy, Component, ElementRef, inject, viewChild } fro
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { EventsService } from '../../core/services/events.service';
+import { InvitationBanner } from '../invitation-banner/invitation-banner';
 
 /** Layout applicatif : barre latérale (tenant, navigation, utilisateur) et zone de contenu. */
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, InvitationBanner],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
@@ -26,6 +27,11 @@ export class Shell {
   /** Après un changement de page, place le focus sur le contenu : les lecteurs d'écran annoncent la nouvelle page. */
   protected focusMain(): void {
     this.main().nativeElement.focus({ preventScroll: true });
+  }
+
+  protected switchWorkspace(tenantId: string): void {
+    this.events.select(null);
+    this.auth.switchWorkspace(tenantId);
   }
 
   protected async logout(): Promise<void> {

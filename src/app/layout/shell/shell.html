@@ -8,8 +8,17 @@
 
   @if (auth.user(); as current) {
     <div class="tenant">
-      <span class="label">Espace de travail</span>
-      <span class="name">{{ current.tenantName }}</span>
+      @if (auth.workspaces().length > 1) {
+        <label class="label" for="workspace">Espace de travail</label>
+        <select id="workspace" class="input" #workspace (change)="switchWorkspace(workspace.value)">
+          @for (w of auth.workspaces(); track w.id) {
+            <option [value]="w.id" [selected]="w.id === current.tenantId">{{ w.name }}</option>
+          }
+        </select>
+      } @else {
+        <span class="label">Espace de travail</span>
+        <span class="name">{{ current.tenantName }}</span>
+      }
     </div>
   }
 
@@ -23,6 +32,7 @@
       }
     </a>
     <a routerLink="/app/repositories" routerLinkActive="active">Dépôts surveillés</a>
+    <a routerLink="/app/members" routerLinkActive="active">Membres</a>
     <a routerLink="/app/settings" routerLinkActive="active">Paramètres</a>
   </nav>
 
@@ -52,5 +62,6 @@
       <button type="button" class="btn" (click)="auth.refresh()">Réessayer</button>
     </p>
   }
+  <app-invitation-banner />
   <router-outlet (activate)="focusMain()" />
 </main>

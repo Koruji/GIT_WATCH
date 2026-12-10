@@ -3,11 +3,14 @@ import {
   Component,
   ElementRef,
   afterNextRender,
+  computed,
   inject,
   Injector,
   signal,
 } from '@angular/core';
 import { GitEvent } from '../../core/models/git-event.model';
+import { canManage } from '../../core/models/user.model';
+import { AuthService } from '../../core/services/auth.service';
 import { EventsService } from '../../core/services/events.service';
 import { EventDetail } from './components/event-detail/event-detail';
 import { EventFiltersBar } from './components/event-filters/event-filters';
@@ -26,6 +29,8 @@ export class Dashboard {
   protected readonly svc = inject(EventsService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
+  private readonly auth = inject(AuthService);
+  protected readonly manager = computed(() => canManage(this.auth.user()?.role));
 
   protected readonly retrying = signal(false);
   protected readonly retryError = signal<string | null>(null);

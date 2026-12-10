@@ -1,0 +1,118 @@
+<header>
+  <h1>Membres</h1>
+  <p class="sub">
+    @if (manager()) {
+      Invitez des personnes à suivre l'activité de cet espace. Elles y ont un accès en lecture
+      seule.
+    } @else {
+      Vous avez un accès en lecture seule à cet espace.
+    }
+  </p>
+</header>
+
+@if (manager()) {
+  <form class="card panel" [formGroup]="form" (ngSubmit)="invite()" novalidate>
+    <h2>Inviter une personne</h2>
+    @if (formError(); as message) {
+      <p class="alert" role="alert">{{ message }}</p>
+    }
+    <div class="invite">
+      <div class="form-field">
+        <label for="inviteEmail">Adresse e-mail</label>
+        <input
+          id="inviteEmail"
+          class="input"
+          type="email"
+          formControlName="email"
+          autocomplete="off"
+          [attr.aria-invalid]="form.controls.email.invalid && form.controls.email.touched"
+          [attr.aria-describedby]="
+            form.controls.email.invalid && form.controls.email.touched ? 'inviteEmail-error' : null
+          "
+        />
+        @if (form.controls.email.invalid && form.controls.email.touched) {
+          <span class="error" id="inviteEmail-error">Saisissez une adresse email valide.</span>
+        }
+      </div>
+      <button type="submit" class="btn primary" [disabled]="submitting()">Inviter</button>
+    </div>
+    @if (invited(); as email) {
+      <p class="done" role="status">
+        Invitation enregistrée. Aucun e-mail n'est envoyé : demandez à {{ email }} de se connecter à
+        GitWatch (ou de créer un compte) avec cette adresse pour l'accepter.
+      </p>
+    }
+  </form>
+}
+
+@if (error(); as message) {
+  <p class="alert" role="alert">
+    <span>{{ message }}</span>
+    <button type="button" class="btn" (click)="load()">Réessayer</button>
+  </p>
+}
+
+@if (loading() && members().length === 0) {
+  <p class="card state" role="status">Chargement des membres…</p>
+} @else if (members().length > 0) {
+  <div class="card table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Nom</th>
+          <th scope="col">E-mail</th>
+          <th scope="col">Rôle</th>
+          @if (manager()) {
+            <th scope="col">Actions</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (member of members(); track member.userId) {
+          <tr>
+            <th scope="row">{{ member.displayName }}</th>
+            <td>{{ member.email }}</td>
+            <td>
+              <app-badge>{{ roles[member.role] }}</app-badge>
+            </td>
+            @if (manager()) {
+              <td>
+                @if (member.role !== 'owner' && member.userId !== auth.user()?.id) {
+                  <button
+                    type="button"
+                    class="btn"
+                    [attr.aria-label]="'Retirer ' + member.displayName"
+                    (click)="remove(member)"
+                  >
+                    Retirer
+                  </button>
+                }
+              </td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}
+
+@if (pending().length > 0) {
+  <section class="card panel" aria-labelledby="pending-title">
+    <h2 id="pending-title">Invitations en attente</h2>
+    <ul>
+      @for (invitation of pending(); track invitation.id) {
+        <li>
+          <span>{{ invitation.email }}</span>
+          <button
+            type="button"
+            class="btn"
+            [attr.aria-label]="'Annuler l\'invitation de ' + invitation.email"
+            (click)="cancel(invitation)"
+          >
+            Annuler
+          </button>
+        </li>
+      }
+    </ul>
+  </section>
+}

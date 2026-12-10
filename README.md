@@ -32,7 +32,7 @@ Dans Supabase (Authentication › URL Configuration) : *Site URL* = `http://loca
 | `/signup` | invités | inscription : nom, **nom de l'espace**, email, mot de passe (`?plan=` pré-sélectionne un plan) |
 | `/login` | invités | connexion |
 | `/app` | connecté | dashboard |
-| `/app/repositories`, `/app/profile`, `/app/settings` | connecté | dépôts, profil, paramètres |
+| `/app/repositories`, `/app/members`, `/app/profile`, `/app/settings` | connecté | dépôts, membres, profil, paramètres |
 
 Un utilisateur connecté qui ouvre `/login` ou `/signup` est renvoyé vers `/app`.
 
@@ -54,6 +54,7 @@ src/app/
     ├── auth/            connexion, inscription
     ├── dashboard/       page + stats-cards, event-filters, event-list, event-detail
     ├── repositories/    gestion des dépôts surveillés
+    ├── members/         membres de l'espace et invitations
     ├── profile/         compte : infos, mot de passe, déconnexion
     └── settings/        thème, densité, langue, notifications, dashboard
 ```
@@ -61,6 +62,13 @@ src/app/
 Bonnes pratiques appliquées : composants standalone, `ChangeDetectionStrategy.OnPush`, signals
 (`signal`, `computed`, `input`, `output`), `inject()`, nouveau control flow (`@if`, `@for`, `@switch`),
 routes lazy-loadées, composants présentationnels vs page « conteneur », types stricts, accessibilité de base.
+
+## Espaces collaboratifs
+
+Un owner / admin invite une adresse e-mail depuis « Membres ». Aucun e-mail n'est envoyé : la personne se connecte
+(ou s'inscrit) avec cette adresse et accepte l'invitation affichée dans l'application. Elle devient `member`, en
+lecture seule, et garde son propre espace ; un sélecteur permet de passer de l'un à l'autre.
+Migration requise : `supabase/migrations/20261210000000_workspace_invitations.sql`.
 
 ## Authentification
 

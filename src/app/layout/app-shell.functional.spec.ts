@@ -9,6 +9,7 @@ import { navigationErrorHandler } from '../core/errors/navigation-error-handler'
 import { User } from '../core/models/user.model';
 import { AuthService } from '../core/services/auth.service';
 import { EventsService } from '../core/services/events.service';
+import { MembersService, ReceivedInvitation } from '../core/services/members.service';
 import { ToastService } from '../core/services/toast.service';
 import { routes } from '../app.routes';
 import { ToastHost } from '../shared/ui/toast-host/toast-host';
@@ -20,8 +21,18 @@ class Dummy {}
 describe('Shell (coque applicative)', () => {
   const user = signal<User | null>(TEST_USER);
   const profileError = signal<string | null>(null);
+  const workspaces = signal([{ id: 't1', name: 'Espace de test', role: 'owner' }]);
+  const received = signal<readonly ReceivedInvitation[]>([]);
+  const members = {
+    received,
+    loadReceived: vi.fn(async () => undefined),
+    accept: vi.fn(async () => undefined),
+    decline: vi.fn(async () => undefined),
+  };
   const auth = {
     user,
+    workspaces,
+    switchWorkspace: vi.fn(),
     profileError,
     initials: () => 'AL',
     logout: vi.fn(async () => undefined),
@@ -36,7 +47,8 @@ describe('Shell (coque applicative)', () => {
           { path: '', component: Dummy },
         ]),
         { provide: AuthService, useValue: auth },
-        { provide: EventsService, useValue: { stats: () => ({ unread: 3 }) } },
+        { provide: EventsService, useValue: { stats: () => ({ unread: 3 }), select: vi.fn() } },
+        { provide: MembersService, useValue: members },
       ],
     });
     const harness = await RouterTestingHarness.create();
@@ -46,6 +58,9 @@ describe('Shell (coque applicative)', () => {
 
   beforeEach(() => {
     profileError.set(null);
+    workspaces.set([{ id: 't1', name: 'Espace de test', role: 'owner' }]);
+    received.set([]);
+    auth.switchWorkspace.mockClear();
     auth.logout.mockClear();
     auth.refresh.mockClear();
   });
@@ -56,6 +71,28 @@ describe('Shell (coque applicative)', () => {
     expect(root.textContent).toContain('Espace de test');
     expect(root.querySelector('nav[aria-label="Navigation principale"]')).not.toBeNull();
     expect(root.querySelector('.count')?.getAttribute('aria-label')).toBe('3 non lus');
+  });
+
+  it("permet de changer d'espace quand il y en a plusieurs", async () => {
+    workspaces.update((list) => [...list, { id: 't2', name: 'Autre équipe', role: 'member' }]);
+    const harness = await mount();
+    const select = (harness.fixture.nativeElement as HTMLElement).querySelector<HTMLSelectElement>(
+      'select#workspace',
+    )!;
+    expect(select.options).toHaveLength(2);
+    select.value = 't2';
+    select.dispatchEvent(new Event('change'));
+    expect(auth.switchWorkspace).toHaveBeenCalledWith('t2');
+  });
+
+  it("affiche une invitation reçue et permet de l'accepter", async () => {
+    const invitation = { id: 'i1', tenantId: 't2', tenantName: 'Autre équipe', invitedBy: 'Bob' };
+    received.set([invitation]);
+    const harness = await mount();
+    const root = harness.fixture.nativeElement as HTMLElement;
+    expect(root.textContent).toContain('Autre équipe');
+    root.querySelector<HTMLButtonElement>('app-invitation-banner button.primary')!.click();
+    expect(members.accept).toHaveBeenCalledWith(invitation);
   });
 
   it("propose un lien d'évitement qui déplace le focus sur le contenu", async () => {
