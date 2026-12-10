@@ -48,7 +48,9 @@ describe('SettingsService', () => {
 
     TestBed.resetTestingModule();
     localStorage.setItem('gitwatch.settings', '{pas du json');
-    TestBed.configureTestingModule({ providers: [provideFakeSupabase(fake), { provide: AuthService, useValue: { user } }] });
+    TestBed.configureTestingModule({
+      providers: [provideFakeSupabase(fake), { provide: AuthService, useValue: { user } }],
+    });
     expect(create().settings()).toEqual(DEFAULT_SETTINGS);
   });
 
@@ -57,11 +59,13 @@ describe('SettingsService', () => {
     service.update({ theme: 'dark', density: 'compact' });
     await flush();
     expect(document.documentElement.dataset['theme']).toBe('dark');
-    expect(JSON.parse(localStorage.getItem('gitwatch.settings') ?? '{}')).toMatchObject({ theme: 'dark' });
+    expect(JSON.parse(localStorage.getItem('gitwatch.settings') ?? '{}')).toMatchObject({
+      theme: 'dark',
+    });
     expect(fake.callsTo('user_settings')).toHaveLength(0);
   });
 
-  it("garde lang=\"fr\" même si la préférence est « en » (interface non traduite)", async () => {
+  it('garde lang="fr" même si la préférence est « en » (interface non traduite)', async () => {
     const service = create();
     service.update({ language: 'en' });
     await flush();
@@ -114,10 +118,14 @@ describe('SettingsService', () => {
     const service = create();
     user.set(TEST_USER);
     await flush();
-    expect(service.settings()).toMatchObject({ theme: 'dark', notifyMinUrgency: 'medium', unreadOnlyByDefault: true });
+    expect(service.settings()).toMatchObject({
+      theme: 'dark',
+      notifyMinUrgency: 'medium',
+      unreadOnlyByDefault: true,
+    });
   });
 
-  it('prévient l\'utilisateur si les réglages ne peuvent pas être lus', async () => {
+  it("prévient l'utilisateur si les réglages ne peuvent pas être lus", async () => {
     fake.respond('user_settings', { error: { message: 'down' } });
     create();
     const toast = TestBed.inject(ToastService);

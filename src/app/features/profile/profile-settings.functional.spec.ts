@@ -38,7 +38,10 @@ describe('Profile (parcours fonctionnel)', () => {
 
   beforeEach(() => {
     user.set(TEST_USER);
-    Object.values(auth).forEach((f) => typeof f === 'function' && 'mockReset' in f && (f as ReturnType<typeof vi.fn>).mockReset());
+    Object.values(auth).forEach(
+      (f) =>
+        typeof f === 'function' && 'mockReset' in f && (f as ReturnType<typeof vi.fn>).mockReset(),
+    );
     auth.logout.mockResolvedValue(undefined);
     TestBed.configureTestingModule({
       providers: [provideRouter([]), { provide: AuthService, useValue: auth }],
@@ -67,7 +70,10 @@ describe('Profile (parcours fonctionnel)', () => {
     setField(root, 'displayName', 'Ada L.');
     await submit(root, 0);
     fixture.detectChanges();
-    expect(auth.updateProfile).toHaveBeenCalledWith({ displayName: 'Ada L.', email: 'ada@example.com' });
+    expect(auth.updateProfile).toHaveBeenCalledWith({
+      displayName: 'Ada L.',
+      email: 'ada@example.com',
+    });
     expect(root.querySelector('.feedback')?.textContent).toContain('Profil mis à jour');
     expect(root.querySelector('.feedback')?.getAttribute('role')).toBe('status');
   });
@@ -78,7 +84,9 @@ describe('Profile (parcours fonctionnel)', () => {
     setField(root, 'displayName', 'Ada L.');
     await submit(root, 0);
     fixture.detectChanges();
-    expect(root.querySelector('.feedback.err')?.textContent).toContain('Impossible de mettre à jour');
+    expect(root.querySelector('.feedback.err')?.textContent).toContain(
+      'Impossible de mettre à jour',
+    );
     expect(root.querySelector('.feedback.err')?.getAttribute('role')).toBe('alert');
   });
 
@@ -88,7 +96,9 @@ describe('Profile (parcours fonctionnel)', () => {
     await submit(root, 0);
     fixture.detectChanges();
     expect(auth.updateProfile).not.toHaveBeenCalled();
-    expect(root.querySelector('#displayName')?.getAttribute('aria-describedby')).toBe('displayName-error');
+    expect(root.querySelector('#displayName')?.getAttribute('aria-describedby')).toBe(
+      'displayName-error',
+    );
   });
 
   it('masque la section mot de passe pour un compte GitHub', () => {
@@ -111,7 +121,12 @@ describe('Profile (parcours fonctionnel)', () => {
   it('change le mot de passe et affiche les erreurs du service', async () => {
     auth.changePassword.mockRejectedValueOnce(new Error('Mot de passe actuel incorrect.'));
     const { root, fixture } = mount();
-    for (const [id, v] of [['currentPassword', 'ancien-mdp'], ['newPassword', 'nouveau-mdp'], ['confirmPassword', 'nouveau-mdp']]) setField(root, id, v);
+    for (const [id, v] of [
+      ['currentPassword', 'ancien-mdp'],
+      ['newPassword', 'nouveau-mdp'],
+      ['confirmPassword', 'nouveau-mdp'],
+    ])
+      setField(root, id, v);
     await submit(root, 1);
     fixture.detectChanges();
     expect(root.textContent).toContain('Mot de passe actuel incorrect.');
@@ -124,7 +139,9 @@ describe('Profile (parcours fonctionnel)', () => {
 
   it("déconnecte et retourne à l'accueil", async () => {
     const { root } = mount();
-    Array.from(root.querySelectorAll('button')).find((b) => b.textContent?.includes('Se déconnecter'))!.click();
+    Array.from(root.querySelectorAll('button'))
+      .find((b) => b.textContent?.includes('Se déconnecter'))!
+      .click();
     await flushAsync();
     expect(auth.logout).toHaveBeenCalled();
     expect(TestBed.inject(Router).url).toBe('/');
@@ -147,7 +164,9 @@ describe('Settings (parcours fonctionnel)', () => {
     saveError.set(null);
     settings.update.mockReset();
     settings.reset.mockReset();
-    TestBed.configureTestingModule({ providers: [{ provide: SettingsService, useValue: settings }] });
+    TestBed.configureTestingModule({
+      providers: [{ provide: SettingsService, useValue: settings }],
+    });
   });
 
   it('applique immédiatement le thème choisi', () => {
@@ -159,7 +178,9 @@ describe('Settings (parcours fonctionnel)', () => {
 
   it('change la densité', () => {
     const { root } = mount();
-    root.querySelector<HTMLInputElement>('input[name=density][value=compact]')!.dispatchEvent(new Event('change'));
+    root
+      .querySelector<HTMLInputElement>('input[name=density][value=compact]')!
+      .dispatchEvent(new Event('change'));
     expect(settings.update).toHaveBeenCalledWith({ density: 'compact' });
   });
 
@@ -171,7 +192,7 @@ describe('Settings (parcours fonctionnel)', () => {
     expect(settings.update).toHaveBeenCalledWith({ notifyMinUrgency: 'critical' });
   });
 
-  it("désactive le seuil quand les e-mails sont coupés", () => {
+  it('désactive le seuil quand les e-mails sont coupés', () => {
     current.set({ ...DEFAULT_SETTINGS, emailNotifications: false });
     const { root } = mount();
     expect(root.querySelector<HTMLSelectElement>('#minUrgency')!.disabled).toBe(true);
@@ -187,13 +208,17 @@ describe('Settings (parcours fonctionnel)', () => {
 
   it('réinitialise les réglages', () => {
     const { root } = mount();
-    Array.from(root.querySelectorAll('button')).find((b) => b.textContent?.includes('Réinitialiser'))!.click();
+    Array.from(root.querySelectorAll('button'))
+      .find((b) => b.textContent?.includes('Réinitialiser'))!
+      .click();
     expect(settings.reset).toHaveBeenCalled();
   });
 
   it("affiche l'erreur d'enregistrement en base dans une alerte", () => {
     saveError.set("Vos réglages n'ont pas pu être enregistrés en base.");
     const { root } = mount();
-    expect(root.querySelector('[role=alert]')?.textContent).toContain("n'ont pas pu être enregistrés");
+    expect(root.querySelector('[role=alert]')?.textContent).toContain(
+      "n'ont pas pu être enregistrés",
+    );
   });
 });

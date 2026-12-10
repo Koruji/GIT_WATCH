@@ -9,7 +9,9 @@ import { EventsService } from '../core/services/events.service';
   imports: [RouterOutlet, RouterLink, RouterLinkActive],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <a class="skip-link" href="#contenu" (click)="skipToContent($event)">Aller au contenu principal</a>
+    <a class="skip-link" href="#contenu" (click)="skipToContent($event)"
+      >Aller au contenu principal</a
+    >
 
     <aside class="sidebar">
       <a class="brand" routerLink="/app">
@@ -25,11 +27,7 @@ import { EventsService } from '../core/services/events.service';
       }
 
       <nav aria-label="Navigation principale">
-        <a
-          routerLink="/app"
-          routerLinkActive="active"
-          [routerLinkActiveOptions]="{ exact: true }"
-        >
+        <a routerLink="/app" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
           Dashboard
           @if (events.stats().unread > 0) {
             <span class="count" [attr.aria-label]="events.stats().unread + ' non lus'">{{
@@ -43,7 +41,12 @@ import { EventsService } from '../core/services/events.service';
 
       @if (auth.user(); as user) {
         <div class="user">
-          <a routerLink="/app/profile" routerLinkActive="active" class="profile" aria-label="Mon profil">
+          <a
+            routerLink="/app/profile"
+            routerLinkActive="active"
+            class="profile"
+            aria-label="Mon profil"
+          >
             <span class="avatar" aria-hidden="true">{{ auth.initials() }}</span>
             <span class="who">
               <strong>{{ user.displayName }}</strong>

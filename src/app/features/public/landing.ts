@@ -36,7 +36,8 @@ interface Step {
           <h1>Sachez ce qui change dans vos dépôts, sans lire chaque commit.</h1>
           <p class="lead">
             GitWatch suit vos dépôts GitHub, classe chaque push, pull request et nouvelle branche
-            (bug, feature, urgence), propose des labels et résume l'essentiel dans un tableau de bord.
+            (bug, feature, urgence), propose des labels et résume l'essentiel dans un tableau de
+            bord.
           </p>
           <div class="cta">
             <a class="btn primary big" routerLink="/signup">Commencer gratuitement</a>
@@ -117,8 +118,7 @@ interface Step {
     .hero {
       padding: 4rem 0 3.5rem;
       background:
-        radial-gradient(60rem 28rem at 80% -10%, var(--primary-soft), transparent 70%),
-        var(--bg);
+        radial-gradient(60rem 28rem at 80% -10%, var(--primary-soft), transparent 70%), var(--bg);
     }
     .hero-grid {
       display: grid;
@@ -390,7 +390,7 @@ export class Landing {
     {
       icon: '✦',
       title: 'Analyse par IA',
-      text: 'Chaque événement reçoit une catégorie, un niveau d\'urgence, des labels proposés et un résumé clair.',
+      text: "Chaque événement reçoit une catégorie, un niveau d'urgence, des labels proposés et un résumé clair.",
     },
     {
       icon: '▦',
@@ -410,12 +410,12 @@ export class Landing {
       text: 'Choisissez les dépôts GitHub à surveiller. Un webhook est configuré pour vous.',
     },
     {
-      title: 'L\'IA analyse chaque événement',
+      title: "L'IA analyse chaque événement",
       text: 'Nos workflows classent le changement, évaluent son urgence et en rédigent un résumé.',
     },
     {
       title: 'Suivez tout au même endroit',
-      text: 'Le tableau de bord se met à jour en direct et vous alerte quand quelque chose d\'important arrive.',
+      text: "Le tableau de bord se met à jour en direct et vous alerte quand quelque chose d'important arrive.",
     },
   ];
 }

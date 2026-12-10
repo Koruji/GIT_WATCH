@@ -101,16 +101,22 @@ describe('Login', () => {
     submit(root);
     await harness.fixture.whenStable();
     harness.detectChanges();
-    expect(root.querySelector('[role=alert]')?.textContent).toContain('Email ou mot de passe incorrect.');
+    expect(root.querySelector('[role=alert]')?.textContent).toContain(
+      'Email ou mot de passe incorrect.',
+    );
     expect(root.querySelector<HTMLButtonElement>('button[type=submit]')!.disabled).toBe(false);
     expect(TestBed.inject(Router).url).toBe('/login');
   });
 
   it('affiche aussi les erreurs de la connexion GitHub', async () => {
-    auth.signInWithGitHub.mockRejectedValue(new Error('Le service est momentanément indisponible.'));
+    auth.signInWithGitHub.mockRejectedValue(
+      new Error('Le service est momentanément indisponible.'),
+    );
     const harness = await setup('/login', Login);
     const root = harness.routeNativeElement as HTMLElement;
-    const github = Array.from(root.querySelectorAll('button')).find((b) => b.textContent?.includes('GitHub'))!;
+    const github = Array.from(root.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('GitHub'),
+    )!;
     github.click();
     await harness.fixture.whenStable();
     harness.detectChanges();
@@ -122,7 +128,12 @@ describe('Signup', () => {
   beforeEach(() => {
     auth.signUp.mockReset();
   });
-  const values = { displayName: ' Ada ', workspaceName: ' Acme ', email: 'ada@example.com', password: 'motdepasse' };
+  const values = {
+    displayName: ' Ada ',
+    workspaceName: ' Acme ',
+    email: 'ada@example.com',
+    password: 'motdepasse',
+  };
 
   it("demande de vérifier la boîte mail quand la confirmation d'e-mail est requise", async () => {
     auth.signUp.mockResolvedValue({ needsEmailConfirmation: true });
@@ -132,7 +143,9 @@ describe('Signup', () => {
     submit(root);
     await harness.fixture.whenStable();
     harness.detectChanges();
-    expect(auth.signUp).toHaveBeenCalledWith(expect.objectContaining({ displayName: 'Ada', workspaceName: 'Acme' }));
+    expect(auth.signUp).toHaveBeenCalledWith(
+      expect.objectContaining({ displayName: 'Ada', workspaceName: 'Acme' }),
+    );
     expect(root.textContent).toContain('Vérifiez votre boîte mail');
     expect(root.textContent).toContain('ada@example.com');
     expect(TestBed.inject(Router).url).toBe('/signup');
@@ -147,7 +160,7 @@ describe('Signup', () => {
     expect(TestBed.inject(Router).url).toBe('/app');
   });
 
-  it('affiche l\'erreur « compte déjà existant »', async () => {
+  it("affiche l'erreur « compte déjà existant »", async () => {
     auth.signUp.mockRejectedValue(new Error('Un compte existe déjà avec cet email.'));
     const harness = await setup('/signup', Signup);
     const root = harness.routeNativeElement as HTMLElement;
@@ -170,6 +183,8 @@ describe('Signup', () => {
 
   it('affiche le plan choisi sur la page Tarifs', async () => {
     const harness = await setup('/signup?plan=pro', Signup);
-    expect((harness.routeNativeElement as HTMLElement).textContent).toContain('Plan sélectionné : Pro');
+    expect((harness.routeNativeElement as HTMLElement).textContent).toContain(
+      'Plan sélectionné : Pro',
+    );
   });
 });

@@ -7,7 +7,8 @@ import { EventFiltersBar } from './event-filters';
 import { EventList } from './event-list';
 import { StatsCards } from './stats-cards';
 
-const text = (f: ComponentFixture<unknown>): string => (f.nativeElement as HTMLElement).textContent ?? '';
+const text = (f: ComponentFixture<unknown>): string =>
+  (f.nativeElement as HTMLElement).textContent ?? '';
 const q = <T extends HTMLElement>(f: ComponentFixture<unknown>, selector: string): T | null =>
   (f.nativeElement as HTMLElement).querySelector<T>(selector);
 
@@ -29,7 +30,7 @@ describe('EventList', () => {
 
   it("affiche un état vide quand aucun événement n'existe", () => {
     set({ events: [], loading: false, totalCount: 0 });
-    expect(text(fixture)).toContain('Aucun événement pour l\'instant');
+    expect(text(fixture)).toContain("Aucun événement pour l'instant");
   });
 
   it('distingue « rien reçu » de « rien ne correspond aux filtres »', () => {
@@ -38,7 +39,10 @@ describe('EventList', () => {
   });
 
   it('affiche une ligne par événement avec catégorie et urgence', () => {
-    set({ events: [makeEvent({ id: 'a' }), makeEvent({ id: 'b', title: 'autre' })], totalCount: 2 });
+    set({
+      events: [makeEvent({ id: 'a' }), makeEvent({ id: 'b', title: 'autre' })],
+      totalCount: 2,
+    });
     expect(fixture.nativeElement.querySelectorAll('button.row')).toHaveLength(2);
     expect(text(fixture)).toContain('Bug');
     expect(text(fixture)).toContain('Haute');
@@ -46,26 +50,38 @@ describe('EventList', () => {
 
   it('montre « Analyse en cours » et « Analyse échouée » sans analyse', () => {
     set({
-      events: [makeEvent({ id: 'a', status: 'pending', analysis: null }), makeEvent({ id: 'b', status: 'failed', analysis: null })],
+      events: [
+        makeEvent({ id: 'a', status: 'pending', analysis: null }),
+        makeEvent({ id: 'b', status: 'failed', analysis: null }),
+      ],
       totalCount: 2,
     });
     expect(text(fixture)).toContain('Analyse en cours');
     expect(text(fixture)).toContain('Analyse échouée');
   });
 
-  it('émet l\'identifiant au clic et marque la ligne courante (aria-current)', () => {
+  it("émet l'identifiant au clic et marque la ligne courante (aria-current)", () => {
     const ids: string[] = [];
-    set({ events: [makeEvent({ id: 'a' }), makeEvent({ id: 'b' })], totalCount: 2, selectedId: 'b' });
+    set({
+      events: [makeEvent({ id: 'a' }), makeEvent({ id: 'b' })],
+      totalCount: 2,
+      selectedId: 'b',
+    });
     fixture.componentInstance.selected.subscribe((id) => ids.push(id));
-    const rows = fixture.nativeElement.querySelectorAll('button.row') as NodeListOf<HTMLButtonElement>;
+    const rows = fixture.nativeElement.querySelectorAll(
+      'button.row',
+    ) as NodeListOf<HTMLButtonElement>;
     rows[0].click();
     expect(ids).toEqual(['a']);
     expect(rows[1].getAttribute('aria-current')).toBe('true');
     expect(rows[0].getAttribute('aria-current')).toBeNull();
   });
 
-  it('annonce « Non lu » aux lecteurs d\'écran (pas seulement en gras)', () => {
-    set({ events: [makeEvent({ read: false }), makeEvent({ id: 'b', read: true })], totalCount: 2 });
+  it("annonce « Non lu » aux lecteurs d'écran (pas seulement en gras)", () => {
+    set({
+      events: [makeEvent({ read: false }), makeEvent({ id: 'b', read: true })],
+      totalCount: 2,
+    });
     const rows = fixture.nativeElement.querySelectorAll('button.row') as NodeListOf<HTMLElement>;
     expect(rows[0].textContent).toContain('Non lu');
     expect(rows[1].textContent).not.toContain('Non lu');
@@ -74,21 +90,24 @@ describe('EventList', () => {
 
 describe('EventDetail', () => {
   let fixture: ComponentFixture<EventDetail>;
-  const render = (event: ReturnType<typeof makeEvent> | null, extra: Record<string, unknown> = {}): void => {
+  const render = (
+    event: ReturnType<typeof makeEvent> | null,
+    extra: Record<string, unknown> = {},
+  ): void => {
     fixture.componentRef.setInput('event', event);
     for (const [k, v] of Object.entries(extra)) fixture.componentRef.setInput(k, v);
     fixture.detectChanges();
   };
   const button = (label: string): HTMLButtonElement =>
-    Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>).find((b) =>
-      (b.textContent ?? '').includes(label),
-    ) as HTMLButtonElement;
+    Array.from(
+      fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
+    ).find((b) => (b.textContent ?? '').includes(label)) as HTMLButtonElement;
 
   beforeEach(() => {
     fixture = TestBed.createComponent(EventDetail);
   });
 
-  it('invite à sélectionner un événement quand il n\'y en a pas', () => {
+  it("invite à sélectionner un événement quand il n'y en a pas", () => {
     render(null);
     expect(text(fixture)).toContain('Sélectionnez un événement');
   });
@@ -133,7 +152,9 @@ describe('EventDetail', () => {
   });
 
   it("affiche l'erreur de relance dans une alerte", () => {
-    render(makeEvent({ status: 'failed', analysis: null }), { retryError: 'Service indisponible.' });
+    render(makeEvent({ status: 'failed', analysis: null }), {
+      retryError: 'Service indisponible.',
+    });
     expect(q(fixture, '[role=alert]')?.textContent).toContain('Service indisponible.');
   });
 
@@ -145,7 +166,9 @@ describe('EventDetail', () => {
 
 describe('EventFiltersBar', () => {
   let fixture: ComponentFixture<EventFiltersBar>;
-  const repos: Repository[] = [{ id: 'r1', fullName: 'acme/api', defaultBranch: 'main', active: true, webhookStatus: 'ok' }];
+  const repos: Repository[] = [
+    { id: 'r1', fullName: 'acme/api', defaultBranch: 'main', active: true, webhookStatus: 'ok' },
+  ];
 
   beforeEach(() => {
     fixture = TestBed.createComponent(EventFiltersBar);
@@ -178,7 +201,7 @@ describe('EventFiltersBar', () => {
     const patches: unknown[] = [];
     let resets = 0;
     fixture.componentInstance.filtersChange.subscribe((p) => patches.push(p));
-    fixture.componentInstance.reset.subscribe(() => resets++);
+    fixture.componentInstance.filtersReset.subscribe(() => resets++);
     const box = q<HTMLInputElement>(fixture, 'input[type=checkbox]')!;
     box.checked = true;
     box.dispatchEvent(new Event('change'));
@@ -188,7 +211,9 @@ describe('EventFiltersBar', () => {
   });
 
   it('chaque champ a une étiquette accessible', () => {
-    const controls = fixture.nativeElement.querySelectorAll('select, input') as NodeListOf<HTMLElement>;
+    const controls = fixture.nativeElement.querySelectorAll(
+      'select, input',
+    ) as NodeListOf<HTMLElement>;
     for (const c of Array.from(controls)) expect(c.closest('label'), c.outerHTML).not.toBeNull();
   });
 });

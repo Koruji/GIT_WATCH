@@ -14,7 +14,10 @@ describe('GatewayService', () => {
 
   beforeEach(() => {
     fake = new FakeSupabase();
-    fake.auth.getSession.mockResolvedValue({ data: { session: { access_token: 'jwt-123' } as never }, error: null });
+    fake.auth.getSession.mockResolvedValue({
+      data: { session: { access_token: 'jwt-123' } as never },
+      error: null,
+    });
     fetchMock.mockReset();
     vi.stubGlobal('fetch', fetchMock);
     TestBed.configureTestingModule({ providers: [provideFakeSupabase(fake)] });
@@ -33,7 +36,10 @@ describe('GatewayService', () => {
     expect(url).toMatch(/\/repositories$/);
     expect(init.method).toBe('POST');
     expect((init.headers as Record<string, string>)['Authorization']).toBe('Bearer jwt-123');
-    expect(JSON.parse(init.body as string)).toEqual({ fullName: 'acme/api', defaultBranch: 'develop' });
+    expect(JSON.parse(init.body as string)).toEqual({
+      fullName: 'acme/api',
+      defaultBranch: 'develop',
+    });
   });
 
   it('omet la branche par défaut quand elle est vide', async () => {
@@ -43,7 +49,7 @@ describe('GatewayService', () => {
     expect(JSON.parse(init.body as string)).toEqual({ fullName: 'acme/api' });
   });
 
-  it('refuse d\'appeler la Gateway sans session', async () => {
+  it("refuse d'appeler la Gateway sans session", async () => {
     fake.auth.getSession.mockResolvedValue({ data: { session: null }, error: null });
     await expect(gateway.addRepository('acme/api')).rejects.toThrow('Session expirée');
     expect(fetchMock).not.toHaveBeenCalled();
@@ -54,7 +60,7 @@ describe('GatewayService', () => {
     await expect(gateway.addRepository('acme/api')).rejects.toThrow('Ce dépôt est déjà surveillé.');
   });
 
-  it('masque le détail technique d\'une erreur 5xx', async () => {
+  it("masque le détail technique d'une erreur 5xx", async () => {
     fetchMock.mockResolvedValue(jsonResponse(500, { message: 'ECONNREFUSED 10.0.0.3:5432' }));
     await expect(gateway.addRepository('acme/api')).rejects.toThrow(SERVER_DOWN_MESSAGE);
   });
@@ -67,7 +73,11 @@ describe('GatewayService', () => {
   });
 
   it('traite une réponse non JSON comme une panne', async () => {
-    fetchMock.mockResolvedValue({ ok: false, status: 502, json: async () => Promise.reject(new Error('html')) });
+    fetchMock.mockResolvedValue({
+      ok: false,
+      status: 502,
+      json: async () => Promise.reject(new Error('html')),
+    });
     await expect(gateway.addRepository('acme/api')).rejects.toThrow(SERVER_DOWN_MESSAGE);
   });
 

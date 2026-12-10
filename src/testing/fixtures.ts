@@ -39,7 +39,10 @@ export function makeEvent(overrides: Partial<GitEvent> = {}): GitEvent {
 }
 
 /** Ligne SQL `events` (avec jointures) telle que renvoyée par Supabase. */
-export function makeEventRow(id: string, overrides: Record<string, unknown> = {}): Record<string, unknown> {
+export function makeEventRow(
+  id: string,
+  overrides: Record<string, unknown> = {},
+): Record<string, unknown> {
   return {
     id,
     repository_id: 'r1',
@@ -70,7 +73,13 @@ export function makeEventRow(id: string, overrides: Record<string, unknown> = {}
 
 export const REPO_ROWS = [
   { id: 'r1', full_name: 'acme/api', default_branch: 'main', active: true, webhook_status: 'ok' },
-  { id: 'r2', full_name: 'acme/web', default_branch: 'main', active: false, webhook_status: 'pending' },
+  {
+    id: 'r2',
+    full_name: 'acme/web',
+    default_branch: 'main',
+    active: false,
+    webhook_status: 'pending',
+  },
 ];
 
 /** jsdom n'implémente pas `matchMedia` : on le simule (utilisé par SettingsService et le dashboard). */

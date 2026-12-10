@@ -8,7 +8,9 @@ import { AuthService } from '../core/services/auth.service';
   imports: [RouterOutlet, RouterLink, RouterLinkActive],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <a class="skip-link" href="#contenu" (click)="skipToContent($event)">Aller au contenu principal</a>
+    <a class="skip-link" href="#contenu" (click)="skipToContent($event)"
+      >Aller au contenu principal</a
+    >
 
     <header class="top">
       <div class="bar">

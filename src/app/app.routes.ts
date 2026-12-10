@@ -12,7 +12,7 @@ export const routes: Routes = [
       {
         path: '',
         pathMatch: 'full',
-        title: 'GitWatch · Surveillez vos dépôts GitHub avec l\'IA',
+        title: "GitWatch · Surveillez vos dépôts GitHub avec l'IA",
         loadComponent: () => import('./features/public/landing').then((m) => m.Landing),
       },
       {

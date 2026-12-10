@@ -18,7 +18,7 @@ describe('ToastService', () => {
     expect(toast.toasts()).toHaveLength(0);
   });
 
-  it("garde les erreurs plus longtemps que les confirmations", () => {
+  it('garde les erreurs plus longtemps que les confirmations', () => {
     toast.error('KO');
     vi.advanceTimersByTime(5_000);
     expect(toast.toasts()).toHaveLength(1);

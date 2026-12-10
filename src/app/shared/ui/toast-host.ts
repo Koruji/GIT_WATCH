@@ -8,9 +8,18 @@ import { ToastService } from '../../core/services/toast.service';
   template: `
     <div class="toasts" role="region" aria-label="Notifications">
       @for (t of toasts.toasts(); track t.id) {
-        <div class="toast" [class]="'toast ' + t.kind" [attr.role]="t.kind === 'error' ? 'alert' : 'status'">
+        <div
+          class="toast"
+          [class]="'toast ' + t.kind"
+          [attr.role]="t.kind === 'error' ? 'alert' : 'status'"
+        >
           <span>{{ t.message }}</span>
-          <button type="button" class="close" aria-label="Fermer la notification" (click)="toasts.dismiss(t.id)">
+          <button
+            type="button"
+            class="close"
+            aria-label="Fermer la notification"
+            (click)="toasts.dismiss(t.id)"
+          >
             <span aria-hidden="true">✕</span>
           </button>
         </div>

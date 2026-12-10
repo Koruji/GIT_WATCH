@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { PLANS, isPlanId } from '../../core/data/plans';
@@ -19,98 +26,100 @@ import { AuthService } from '../../core/services/auth.service';
           <a class="brand" routerLink="/"><span aria-hidden="true">◉</span> GitWatch</a>
           <h1>Vérifiez votre boîte mail</h1>
           <p class="sub">
-            Un lien de confirmation a été envoyé à <strong>{{ sentTo }}</strong>. Cliquez dessus pour
-            activer votre espace, puis connectez-vous.
+            Un lien de confirmation a été envoyé à <strong>{{ sentTo }}</strong>. Cliquez dessus
+            pour activer votre espace, puis connectez-vous.
           </p>
           <a class="btn primary full" routerLink="/login">Aller à la connexion</a>
         </section>
       } @else {
-      <form class="card box" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-        <a class="brand" routerLink="/"><span aria-hidden="true">◉</span> GitWatch</a>
-        <h1>Créer votre espace</h1>
-        <p class="sub">Un compte, un espace de travail : vos données restent isolées.</p>
+        <form class="card box" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+          <a class="brand" routerLink="/"><span aria-hidden="true">◉</span> GitWatch</a>
+          <h1>Créer votre espace</h1>
+          <p class="sub">Un compte, un espace de travail : vos données restent isolées.</p>
 
-        @if (plan(); as p) {
-          <p class="plan">Plan sélectionné : <strong>{{ p.name }}</strong> ({{ p.price }} € / mois)</p>
-        }
-
-        @if (error(); as message) {
-          <p class="alert" role="alert">{{ message }}</p>
-        }
-
-        <div class="form-field">
-          <label for="displayName">Votre nom</label>
-          <input
-            id="displayName"
-            class="input"
-            formControlName="displayName"
-            autocomplete="name"
-            [attr.aria-invalid]="invalid('displayName')"
-            [attr.aria-describedby]="invalid('displayName') ? 'displayName-error' : null"
-          />
-          @if (invalid('displayName')) {
-            <span class="error" id="displayName-error">Saisissez votre nom.</span>
+          @if (plan(); as p) {
+            <p class="plan">
+              Plan sélectionné : <strong>{{ p.name }}</strong> ({{ p.price }} € / mois)
+            </p>
           }
-        </div>
 
-        <div class="form-field">
-          <label for="workspaceName">Nom de votre espace</label>
-          <input
-            id="workspaceName"
-            class="input"
-            formControlName="workspaceName"
-            autocomplete="organization"
-            placeholder="Votre entreprise, équipe ou projet"
-            [attr.aria-invalid]="invalid('workspaceName')"
-            [attr.aria-describedby]="invalid('workspaceName') ? 'workspaceName-error' : null"
-          />
-          @if (invalid('workspaceName')) {
-            <span class="error" id="workspaceName-error">Donnez un nom à votre espace.</span>
+          @if (error(); as message) {
+            <p class="alert" role="alert">{{ message }}</p>
           }
-        </div>
 
-        <div class="form-field">
-          <label for="email">Email</label>
-          <input
-            id="email"
-            class="input"
-            type="email"
-            autocomplete="email"
-            formControlName="email"
-            [attr.aria-invalid]="invalid('email')"
-            [attr.aria-describedby]="invalid('email') ? 'email-error' : null"
-          />
-          @if (invalid('email')) {
-            <span class="error" id="email-error">Saisissez une adresse email valide.</span>
-          }
-        </div>
+          <div class="form-field">
+            <label for="displayName">Votre nom</label>
+            <input
+              id="displayName"
+              class="input"
+              formControlName="displayName"
+              autocomplete="name"
+              [attr.aria-invalid]="invalid('displayName')"
+              [attr.aria-describedby]="invalid('displayName') ? 'displayName-error' : null"
+            />
+            @if (invalid('displayName')) {
+              <span class="error" id="displayName-error">Saisissez votre nom.</span>
+            }
+          </div>
 
-        <div class="form-field">
-          <label for="password">Mot de passe</label>
-          <input
-            id="password"
-            class="input"
-            type="password"
-            autocomplete="new-password"
-            formControlName="password"
-            [attr.aria-invalid]="invalid('password')"
-            [attr.aria-describedby]="invalid('password') ? 'password-error' : null"
-          />
-          @if (invalid('password')) {
-            <span class="error" id="password-error">8 caractères minimum.</span>
-          }
-        </div>
+          <div class="form-field">
+            <label for="workspaceName">Nom de votre espace</label>
+            <input
+              id="workspaceName"
+              class="input"
+              formControlName="workspaceName"
+              autocomplete="organization"
+              placeholder="Votre entreprise, équipe ou projet"
+              [attr.aria-invalid]="invalid('workspaceName')"
+              [attr.aria-describedby]="invalid('workspaceName') ? 'workspaceName-error' : null"
+            />
+            @if (invalid('workspaceName')) {
+              <span class="error" id="workspaceName-error">Donnez un nom à votre espace.</span>
+            }
+          </div>
 
-        <button type="submit" class="btn primary full" [disabled]="submitting()">
-          {{ submitting() ? 'Création…' : 'Créer mon espace' }}
-        </button>
+          <div class="form-field">
+            <label for="email">Email</label>
+            <input
+              id="email"
+              class="input"
+              type="email"
+              autocomplete="email"
+              formControlName="email"
+              [attr.aria-invalid]="invalid('email')"
+              [attr.aria-describedby]="invalid('email') ? 'email-error' : null"
+            />
+            @if (invalid('email')) {
+              <span class="error" id="email-error">Saisissez une adresse email valide.</span>
+            }
+          </div>
 
-        <div class="sep" aria-hidden="true"><span>ou</span></div>
-        <button type="button" class="btn full" [disabled]="submitting()" (click)="github()">
-          Continuer avec GitHub
-        </button>
-        <p class="switch">Déjà un compte ? <a routerLink="/login">Se connecter</a></p>
-      </form>
+          <div class="form-field">
+            <label for="password">Mot de passe</label>
+            <input
+              id="password"
+              class="input"
+              type="password"
+              autocomplete="new-password"
+              formControlName="password"
+              [attr.aria-invalid]="invalid('password')"
+              [attr.aria-describedby]="invalid('password') ? 'password-error' : null"
+            />
+            @if (invalid('password')) {
+              <span class="error" id="password-error">8 caractères minimum.</span>
+            }
+          </div>
+
+          <button type="submit" class="btn primary full" [disabled]="submitting()">
+            {{ submitting() ? 'Création…' : 'Créer mon espace' }}
+          </button>
+
+          <div class="sep" aria-hidden="true"><span>ou</span></div>
+          <button type="button" class="btn full" [disabled]="submitting()" (click)="github()">
+            Continuer avec GitHub
+          </button>
+          <p class="switch">Déjà un compte ? <a routerLink="/login">Se connecter</a></p>
+        </form>
       }
     </main>
   `,

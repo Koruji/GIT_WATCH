@@ -59,7 +59,9 @@ export class AuthService {
   async login(email: string, password: string): Promise<void> {
     const { error } = await this.supabase.auth.signInWithPassword({ email, password });
     if (error) {
-      throw new Error(this.isServerDown(error) ? SERVER_DOWN_MESSAGE : 'Email ou mot de passe incorrect.');
+      throw new Error(
+        this.isServerDown(error) ? SERVER_DOWN_MESSAGE : 'Email ou mot de passe incorrect.',
+      );
     }
     await this.syncUser();
   }
@@ -83,7 +85,9 @@ export class AuthService {
       },
     });
     if (error) {
-      throw new Error(this.isServerDown(error) ? SERVER_DOWN_MESSAGE : this.signUpMessage(error.message));
+      throw new Error(
+        this.isServerDown(error) ? SERVER_DOWN_MESSAGE : this.signUpMessage(error.message),
+      );
     }
     if (!data.session) return { needsEmailConfirmation: true };
     await this.syncUser();
@@ -103,7 +107,9 @@ export class AuthService {
     });
     if (error || !data.url) {
       throw new Error(
-        this.isServerDown(error) ? SERVER_DOWN_MESSAGE : 'Connexion GitHub impossible : ' + (error?.message ?? ''),
+        this.isServerDown(error)
+          ? SERVER_DOWN_MESSAGE
+          : 'Connexion GitHub impossible : ' + (error?.message ?? ''),
       );
     }
     window.location.assign(data.url);
@@ -118,14 +124,17 @@ export class AuthService {
       .update({ name })
       .eq('id', tenantId)
       .select('id');
-    if (error || data.length === 0) throw new Error("Vous n'avez pas le droit de renommer cet espace.");
+    if (error || data.length === 0)
+      throw new Error("Vous n'avez pas le droit de renommer cet espace.");
     await this.syncUser();
   }
 
   async logout(): Promise<void> {
     // Révocation côté serveur ; si elle échoue (réseau), on oublie au moins la session locale :
     // l'utilisateur doit toujours pouvoir se déconnecter.
-    const result = await this.supabase.auth.signOut().catch(() => ({ error: new Error('signOut') }));
+    const result = await this.supabase.auth
+      .signOut()
+      .catch(() => ({ error: new Error('signOut') }));
     if (result.error) await this.supabase.auth.signOut({ scope: 'local' }).catch(() => undefined);
     this._user.set(null);
     this._profileError.set(null);
@@ -190,7 +199,7 @@ export class AuthService {
     const failure = profile.error ?? membership.error;
     this._profileError.set(
       failure
-        ? toErrorMessage(failure, "Impossible de charger votre profil et votre espace de travail.")
+        ? toErrorMessage(failure, 'Impossible de charger votre profil et votre espace de travail.')
         : !membership.data?.tenants
           ? "Aucun espace de travail n'est associé à votre compte. Contactez le support."
           : null,
@@ -202,7 +211,9 @@ export class AuthService {
       role: membership.data?.role ?? 'member',
       tenantId: membership.data?.tenants?.id ?? '',
       tenantName: membership.data?.tenants?.name ?? '',
-      hasPassword: (session.user.app_metadata['providers'] as string[] | undefined)?.includes('email') ?? false,
+      hasPassword:
+        (session.user.app_metadata['providers'] as string[] | undefined)?.includes('email') ??
+        false,
       createdAt: session.user.created_at,
     });
   }
@@ -228,6 +239,6 @@ export class AuthService {
   private signUpMessage(message: string): string {
     return /already registered/i.test(message)
       ? 'Un compte existe déjà avec cet email.'
-      : "Inscription impossible : " + message;
+      : 'Inscription impossible : ' + message;
   }
 }

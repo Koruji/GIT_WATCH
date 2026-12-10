@@ -11,7 +11,9 @@ import { PLANS } from '../../core/data/plans';
     <section class="wrap">
       <header class="head">
         <h1>Des tarifs simples, qui grandissent avec vous</h1>
-        <p class="sub">Commencez gratuitement, passez à un plan supérieur quand vos dépôts se multiplient.</p>
+        <p class="sub">
+          Commencez gratuitement, passez à un plan supérieur quand vos dépôts se multiplient.
+        </p>
       </header>
 
       <div class="plans">
@@ -48,19 +50,25 @@ import { PLANS } from '../../core/data/plans';
         }
       </div>
 
-      <p class="foot-note">Tarifs indicatifs, hors taxes. La facturation n'est pas encore active dans cette version.</p>
+      <p class="foot-note">
+        Tarifs indicatifs, hors taxes. La facturation n'est pas encore active dans cette version.
+      </p>
 
       <section class="faq" aria-label="Questions fréquentes">
         <h2>Questions fréquentes</h2>
         <details class="card">
           <summary>Quels événements GitHub sont analysés ?</summary>
-          <p>Les push, les pull requests et les créations de branches des dépôts que vous choisissez de surveiller.</p>
+          <p>
+            Les push, les pull requests et les créations de branches des dépôts que vous choisissez
+            de surveiller.
+          </p>
         </details>
         <details class="card">
           <summary>Mes données sont-elles isolées de celles des autres clients ?</summary>
           <p>
-            Oui. Chaque compte dispose de son propre espace de travail et la base de données applique une
-            isolation stricte par client : personne d'autre ne peut lire vos événements.
+            Oui. Chaque compte dispose de son propre espace de travail et la base de données
+            applique une isolation stricte par client : personne d'autre ne peut lire vos
+            événements.
           </p>
         </details>
       </section>
@@ -101,7 +109,9 @@ import { PLANS } from '../../core/data/plans';
     }
     .plan.highlight {
       border-color: var(--primary);
-      box-shadow: 0 0 0 1px var(--primary), 0 16px 32px -16px rgba(79, 70, 229, 0.35);
+      box-shadow:
+        0 0 0 1px var(--primary),
+        0 16px 32px -16px rgba(79, 70, 229, 0.35);
     }
     .ribbon {
       position: absolute;

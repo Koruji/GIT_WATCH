@@ -51,19 +51,32 @@ const WEBHOOK_TONES: Record<WebhookStatus, BadgeTone> = {
               placeholder="owner/repo"
               autocomplete="off"
               [attr.aria-invalid]="form.controls.fullName.invalid && form.controls.fullName.touched"
-              [attr.aria-describedby]="form.controls.fullName.invalid && form.controls.fullName.touched ? 'fullName-error' : null"
+              [attr.aria-describedby]="
+                form.controls.fullName.invalid && form.controls.fullName.touched
+                  ? 'fullName-error'
+                  : null
+              "
             />
             @if (form.controls.fullName.invalid && form.controls.fullName.touched) {
-              <span class="error" id="fullName-error">Format attendu : propriétaire/nom (ex. Koruji/GIT_WATCH).</span>
+              <span class="error" id="fullName-error"
+                >Format attendu : propriétaire/nom (ex. Koruji/GIT_WATCH).</span
+              >
             }
           </div>
           <div class="form-field">
             <label for="defaultBranch">Branche par défaut</label>
-            <input id="defaultBranch" class="input" formControlName="defaultBranch" placeholder="main" />
+            <input
+              id="defaultBranch"
+              class="input"
+              formControlName="defaultBranch"
+              placeholder="main"
+            />
           </div>
         </div>
         <div class="actions">
-          <button type="button" class="btn" (click)="closeForm()" [disabled]="submitting()">Annuler</button>
+          <button type="button" class="btn" (click)="closeForm()" [disabled]="submitting()">
+            Annuler
+          </button>
           <button type="submit" class="btn primary" [disabled]="submitting()">
             {{ submitting() ? 'Ajout en cours…' : 'Ajouter' }}
           </button>
@@ -78,14 +91,23 @@ const WEBHOOK_TONES: Record<WebhookStatus, BadgeTone> = {
           Copiez le secret maintenant : il ne sera plus jamais affiché. En cas de perte, il faudra
           supprimer le dépôt puis le recréer.
         </p>
-        <p>Dans le dépôt GitHub : <strong>Settings › Webhooks › Add webhook</strong>, puis renseignez :</p>
+        <p>
+          Dans le dépôt GitHub : <strong>Settings › Webhooks › Add webhook</strong>, puis renseignez
+          :
+        </p>
         <dl class="setup">
           <dt>Payload URL</dt>
-          <dd><code>{{ webhook.url }}</code></dd>
+          <dd>
+            <code>{{ webhook.url }}</code>
+          </dd>
           <dt>Content type</dt>
-          <dd><code>{{ webhook.contentType }}</code></dd>
+          <dd>
+            <code>{{ webhook.contentType }}</code>
+          </dd>
           <dt>Secret</dt>
-          <dd><code>{{ webhook.secret }}</code></dd>
+          <dd>
+            <code>{{ webhook.secret }}</code>
+          </dd>
           <dt>Événements</dt>
           <dd>Push, Pull requests, Branch or tag creation</dd>
         </dl>
@@ -96,7 +118,9 @@ const WEBHOOK_TONES: Record<WebhookStatus, BadgeTone> = {
           <button type="button" class="btn" (click)="copy(webhook.secret, 'secret')">
             {{ copied() === 'secret' ? 'Secret copié' : 'Copier le secret' }}
           </button>
-          <button type="button" class="btn primary" (click)="dismissSetup()">J'ai configuré le webhook</button>
+          <button type="button" class="btn primary" (click)="dismissSetup()">
+            J'ai configuré le webhook
+          </button>
         </div>
       </section>
     }
@@ -110,43 +134,47 @@ const WEBHOOK_TONES: Record<WebhookStatus, BadgeTone> = {
     } @else if (svc.repositories().length === 0) {
       <p class="card state">Aucun dépôt surveillé pour l'instant.</p>
     } @else {
-    <div class="card table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Dépôt</th>
-            <th scope="col">Branche par défaut</th>
-            <th scope="col">Webhook</th>
-            <th scope="col">Événements</th>
-            <th scope="col">Dernier événement</th>
-            <th scope="col">Surveillé</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (repo of svc.repositories(); track repo.id) {
+      <div class="card table-wrap">
+        <table>
+          <thead>
             <tr>
-              <th scope="row">{{ repo.fullName }}</th>
-              <td><code>{{ repo.defaultBranch }}</code></td>
-              <td>
-                <app-badge [tone]="tones[repo.webhookStatus]">{{ labels[repo.webhookStatus] }}</app-badge>
-              </td>
-              <td>{{ svc.eventCountByRepo().get(repo.id) ?? 0 }}</td>
-              <td>{{ svc.lastEventByRepo().get(repo.id) | timeAgo }}</td>
-              <td>
-                <label class="switch">
-                  <input
-                    type="checkbox"
-                    [checked]="repo.active"
-                    (change)="svc.toggleRepository(repo.id)"
-                  />
-                  <span class="visually-hidden">Surveiller {{ repo.fullName }}</span>
-                </label>
-              </td>
+              <th scope="col">Dépôt</th>
+              <th scope="col">Branche par défaut</th>
+              <th scope="col">Webhook</th>
+              <th scope="col">Événements</th>
+              <th scope="col">Dernier événement</th>
+              <th scope="col">Surveillé</th>
             </tr>
-          }
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            @for (repo of svc.repositories(); track repo.id) {
+              <tr>
+                <th scope="row">{{ repo.fullName }}</th>
+                <td>
+                  <code>{{ repo.defaultBranch }}</code>
+                </td>
+                <td>
+                  <app-badge [tone]="tones[repo.webhookStatus]">{{
+                    labels[repo.webhookStatus]
+                  }}</app-badge>
+                </td>
+                <td>{{ svc.eventCountByRepo().get(repo.id) ?? 0 }}</td>
+                <td>{{ svc.lastEventByRepo().get(repo.id) | timeAgo }}</td>
+                <td>
+                  <label class="switch">
+                    <input
+                      type="checkbox"
+                      [checked]="repo.active"
+                      (change)="svc.toggleRepository(repo.id)"
+                    />
+                    <span class="visually-hidden">Surveiller {{ repo.fullName }}</span>
+                  </label>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
     }
   `,
   styles: `
@@ -271,7 +299,10 @@ export class Repositories {
 
   private readonly fb = inject(FormBuilder);
   protected readonly form = this.fb.nonNullable.group({
-    fullName: ['', [Validators.required, Validators.pattern(/^\s*[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\s*$/)]],
+    fullName: [
+      '',
+      [Validators.required, Validators.pattern(/^\s*[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\s*$/)],
+    ],
     defaultBranch: ['main'],
   });
   protected readonly formOpen = signal(false);

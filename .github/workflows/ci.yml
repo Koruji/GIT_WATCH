@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+
+# Une seule exécution par branche : une nouvelle poussée annule la précédente.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Installer les dépendances
+        run: npm ci
+
+      - name: Formatage (Prettier)
+        run: npm run format:check
+
+      - name: Lint (ESLint)
+        run: npm run lint
+
+      - name: Tests (unitaires, fonctionnels, accessibilité)
+        run: npm run test:ci
+
+      # `always()` : le compte rendu est surtout utile quand les tests échouent.
+      - name: Compte rendu des tests et de la couverture
+        if: always()
+        run: node scripts/ci-report.mjs >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publier le rapport de couverture détaillé
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage/git-watch
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Build de production
+        run: npm run build

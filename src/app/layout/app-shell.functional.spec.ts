@@ -31,7 +31,10 @@ describe('Shell (coque applicative)', () => {
   const mount = async () => {
     TestBed.configureTestingModule({
       providers: [
-        provideRouter([{ path: 'app', component: Shell, children: [{ path: '', component: Dummy }] }, { path: '', component: Dummy }]),
+        provideRouter([
+          { path: 'app', component: Shell, children: [{ path: '', component: Dummy }] },
+          { path: '', component: Dummy },
+        ]),
         { provide: AuthService, useValue: auth },
         { provide: EventsService, useValue: { stats: () => ({ unread: 3 }) } },
       ],
@@ -55,7 +58,7 @@ describe('Shell (coque applicative)', () => {
     expect(root.querySelector('.count')?.getAttribute('aria-label')).toBe('3 non lus');
   });
 
-  it('propose un lien d\'évitement qui déplace le focus sur le contenu', async () => {
+  it("propose un lien d'évitement qui déplace le focus sur le contenu", async () => {
     const harness = await mount();
     const root = harness.fixture.nativeElement as HTMLElement;
     document.body.appendChild(root);
@@ -71,14 +74,18 @@ describe('Shell (coque applicative)', () => {
     const harness = await mount();
     harness.detectChanges();
     const root = harness.fixture.nativeElement as HTMLElement;
-    expect(root.querySelector('[role=alert]')?.textContent).toContain('Impossible de charger votre profil');
+    expect(root.querySelector('[role=alert]')?.textContent).toContain(
+      'Impossible de charger votre profil',
+    );
     root.querySelector<HTMLButtonElement>('[role=alert] button')!.click();
     expect(auth.refresh).toHaveBeenCalled();
   });
 
-  it('déconnecte puis revient à l\'accueil', async () => {
+  it("déconnecte puis revient à l'accueil", async () => {
     const harness = await mount();
-    (harness.fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('button.logout')!.click();
+    (harness.fixture.nativeElement as HTMLElement)
+      .querySelector<HTMLButtonElement>('button.logout')!
+      .click();
     await flushAsync();
     expect(auth.logout).toHaveBeenCalled();
     expect(TestBed.inject(Router).url).toBe('/');
@@ -86,7 +93,12 @@ describe('Shell (coque applicative)', () => {
 });
 
 describe('Routage et gestion globale des erreurs', () => {
-  const authState = { ready: Promise.resolve(), isAuthenticated: signal(false), user: signal<User | null>(null), initials: () => '?' };
+  const authState = {
+    ready: Promise.resolve(),
+    isAuthenticated: signal(false),
+    user: signal<User | null>(null),
+    initials: () => '?',
+  };
 
   beforeEach(() => {
     authState.isAuthenticated.set(false);
@@ -138,7 +150,7 @@ describe('GlobalErrorHandler & toasts', () => {
 
   it('le ToastHost annonce les erreurs (role=alert) et permet de les fermer', () => {
     const toast = TestBed.inject(ToastService);
-    toast.error('Échec de l\'enregistrement.');
+    toast.error("Échec de l'enregistrement.");
     toast.success('Enregistré.');
     const fixture = TestBed.createComponent(ToastHost);
     fixture.detectChanges();
@@ -164,6 +176,8 @@ describe('Erreur de navigation', () => {
     });
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/casse').catch(() => undefined);
-    expect(TestBed.inject(ToastService).toasts().at(-1)?.message).toContain('Impossible de charger cette page');
+    expect(TestBed.inject(ToastService).toasts().at(-1)?.message).toContain(
+      'Impossible de charger cette page',
+    );
   });
 });

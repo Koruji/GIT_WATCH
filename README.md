@@ -44,12 +44,13 @@ src/app/
 │   ├── models/      types (GitEvent, Analysis, Repository, User, AppSettings…)
 │   ├── data/        plans (Free / Pro / Team)
 │   ├── guards/      authGuard, guestGuard
+│   ├── errors/      messages en français, gestionnaires d'erreurs
 │   └── services/    SupabaseService (client), AuthService, EventsService (+ Realtime), SettingsService,
-│                    GatewayService (appels authentifiés à la Gateway)
+│                    GatewayService (appels authentifiés à la Gateway), ToastService
 ├── layout/          Shell (application), PublicShell (vitrine)
-├── shared/          Badge, TimeAgoPipe
+├── shared/          Badge, popups (ToastHost), TimeAgoPipe
 └── features/
-    ├── public/          accueil, tarifs
+    ├── public/          accueil, tarifs, page 404
     ├── auth/            connexion, inscription
     ├── dashboard/       page + stats-cards, event-filters, event-list, event-detail
     ├── repositories/    gestion des dépôts surveillés
@@ -63,7 +64,7 @@ routes lazy-loadées, composants présentationnels vs page « conteneur », type
 
 ## Authentification
 
-Supabase Auth : `signUp` (avec `display_name` et `workspace_name`, lus par le trigger `handle_new_user`),
+Supabase Auth, par e-mail ou avec un compte GitHub (« Continuer avec GitHub »). E-mail : `signUp` (avec `display_name` et `workspace_name`, lus par le trigger `handle_new_user`),
 `signInWithPassword`, `signOut`, `updateUser`. La session est restaurée au démarrage ; `authGuard` et `guestGuard`
 attendent `AuthService.ready` avant de décider (pas de redirection vers `/login` à chaque F5). Le nom du tenant
 et le rôle sont lus via `tenant_members` + `tenants(name)`.
@@ -101,19 +102,24 @@ la traduction n'existe pas. Chaque modification affiche une popup de confirmatio
 | Type (push / PR / branche) | `event_type` | `events` |
 | Date de réception | `received_at` | `events` |
 | Commits, fichiers, +/− lignes, n° de PR | `commits_count`, `files_changed`, `additions`, `deletions`, `pr_number` | `events` (ou dans `payload`) |
-| Lu / non lu | `read` | à rattacher à l'utilisateur (`event_reads`) |
-| Statut d'analyse | `status` (pending / done / failed) | `analyses` |
+| Lu / non lu | présence d'une ligne pour l'utilisateur | `event_reads` |
+| Statut d'analyse | `status` (pending / done / failed) | `events` |
 | Catégorie, urgence, labels, résumé | `category`, `urgency`, `labels`, `summary` | `analyses` |
 | Modèle utilisé, date d'analyse | `model`, `created_at` | `analyses` |
 | Dépôt, branche par défaut, actif, état webhook | `full_name`, `default_branch`, `active`, `webhook_status` | `repositories` |
 | Nom du client | `name` | `tenants` |
-| Utilisateur (nom, email, rôle) | `display_name`, `email`, `role` | `profiles` + `tenant_members` |
+| Utilisateur (nom, email, rôle) | `display_name`, `email`, `role` | `profiles`, Supabase Auth, `tenant_members` |
 | Préférences (thème, densité, notifications…) | `theme`, `density`, `notify_min_urgency`… | `user_settings` |
+
+## Base de données
+
+Les migrations sont dans `supabase/migrations/` et **toutes sont appliquées** sur le projet Supabase : `init`,
+`oauth_microsoft`, `tenant_plan`, `realtime_repositories`, `email_notifications`,
+`n8n_storage` (schéma et rôles N8N).
 
 ## Limites actuelles
 
-- **Plan par tenant** : la migration `20261208000000_tenant_plan.sql` est **appliquée sur Supabase** (`tenants.plan`).
-  Reste à confirmer côté Gateway qu'elle lit cette colonne (sinon la limite de dépôts est la même pour tous). Le front
+- **Plan par tenant** : la colonne `tenants.plan` existe. Reste à confirmer que la Gateway la lit (sinon la limite de dépôts est la même pour tous). Le front
   n'affiche pas de compteur « n / limite » ; un dépassement renvoie l'erreur `PLAN_LIMIT` de la Gateway.
 - **Notifications e-mail** : opérationnelles (envoi par N8N via `claim_event_notification`, réception confirmée ;
   contrat dans `BRIEF-IA-COLLEGUE.md` §7.1).
@@ -130,7 +136,7 @@ la traduction n'existe pas. Chaque modification affiche une popup de confirmatio
 
 | Où | Ce que voit l'utilisateur | État réel |
 |---|---|---|
-| Paramètres › Dashboard | « Actualisation automatique » (30 s, 1 min, 5 min) | Valeur enregistrée, **jamais lue** : le dashboard se met à jour par Realtime, aucun minuteur n'est branché. |
+| Base de données | `user_settings.auto_refresh_seconds` | Colonne inutilisée : le dashboard se met à jour par Realtime. |
 | Paramètres › Langue | Français / English | Valeur enregistrée, **aucune traduction** (l'interface reste en français) : la traduction est prévue sur une branche dédiée. |
 | Page Tarifs / inscription | Plans Free / Pro / Team, prix, `?plan=` | Affichage seul : le plan choisi n'est ni enregistré ni facturé ; `tenants.plan` vaut `free` pour tous. Les quotas affichés (20 dépôts, 2 000 analyses…) ne sont pas appliqués par le front. |
 | Dépôts | Texte « supprimer le dépôt puis le recréer » (secret perdu) | **Aucun bouton de suppression** dans l'interface. |
@@ -152,6 +158,17 @@ npm test            # Vitest via `ng test` (jsdom), mode watch ; `npx ng test --
 - **Accessibilité** (`src/app/accessibility.spec.ts`) : audit axe-core (WCAG 2.x A/AA) de chaque page. Le contraste des
   couleurs n'est pas mesurable sous jsdom : il a été calculé à part (texte ≥ 4,5:1 en thème clair et sombre).
 - Pas de e2e navigateur : ils demanderaient un projet Supabase de test.
+
+## Intégration continue
+
+`.github/workflows/ci.yml` : à chaque PR et push vers `develop` / `main`, GitHub Actions lance `npm ci`
+puis, dans l'ordre : formatage (`npm run format:check`), lint (`npm run lint`), tests avec couverture (`npm run test:ci`) et build
+de production (Node 22). Avant de pousser : `npm run format && npm run lint`. Pour bloquer la fusion d'une PR dont la CI échoue :
+GitHub › Settings › Branches › règle sur `develop` › « Require status checks » › `test-and-build`.
+Le résultat des tests et la couverture s'affichent dans le résumé du run (onglet *Actions*) ; le rapport HTML détaillé
+est téléchargeable dans les *Artifacts* (`coverage`, conservé 14 jours). La CI **échoue si la couverture passe sous 80 %** (lignes, instructions, fonctions ou branches ; réglage
+`coverageThresholds` dans `angular.json`).
+Pas encore de déploiement automatique (hébergeur du front à choisir).
 
 ## Accessibilité
 

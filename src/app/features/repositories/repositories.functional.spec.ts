@@ -9,7 +9,13 @@ import { Repositories } from './repositories';
 
 const REPOS: Repository[] = [
   { id: 'r1', fullName: 'acme/api', defaultBranch: 'main', active: true, webhookStatus: 'ok' },
-  { id: 'r2', fullName: 'acme/web', defaultBranch: 'develop', active: false, webhookStatus: 'error' },
+  {
+    id: 'r2',
+    fullName: 'acme/web',
+    defaultBranch: 'develop',
+    active: false,
+    webhookStatus: 'error',
+  },
 ];
 
 describe('Repositories (parcours fonctionnel)', () => {
@@ -32,7 +38,9 @@ describe('Repositories (parcours fonctionnel)', () => {
     fixture.detectChanges();
   };
   const click = (label: string): void => {
-    const b = Array.from(el().querySelectorAll('button')).find((x) => x.textContent?.includes(label));
+    const b = Array.from(el().querySelectorAll('button')).find((x) =>
+      x.textContent?.includes(label),
+    );
     if (!b) throw new Error('Bouton introuvable : ' + label);
     b.click();
   };
@@ -79,7 +87,9 @@ describe('Repositories (parcours fonctionnel)', () => {
   });
 
   it('active / désactive la surveillance via le service', () => {
-    el().querySelectorAll<HTMLInputElement>('input[type=checkbox]')[1].dispatchEvent(new Event('change'));
+    el()
+      .querySelectorAll<HTMLInputElement>('input[type=checkbox]')[1]
+      .dispatchEvent(new Event('change'));
     expect(svc.toggleRepository).toHaveBeenCalledWith('r2');
   });
 
@@ -102,7 +112,12 @@ describe('Repositories (parcours fonctionnel)', () => {
   it("ajoute un dépôt puis affiche l'URL et le secret du webhook", async () => {
     svc.addRepository.mockResolvedValue({
       repository: {},
-      webhook: { url: 'https://gw/webhooks/abc', secret: 's3cret', contentType: 'application/json', events: [] },
+      webhook: {
+        url: 'https://gw/webhooks/abc',
+        secret: 's3cret',
+        contentType: 'application/json',
+        events: [],
+      },
     });
     click('Ajouter un dépôt');
     fixture.detectChanges();
@@ -129,7 +144,9 @@ describe('Repositories (parcours fonctionnel)', () => {
   });
 
   it("affiche l'erreur de la Gateway (limite du plan, dépôt déjà suivi, panne)", async () => {
-    svc.addRepository.mockRejectedValue(new Error('Limite de 3 dépôts atteinte pour le plan Free.'));
+    svc.addRepository.mockRejectedValue(
+      new Error('Limite de 3 dépôts atteinte pour le plan Free.'),
+    );
     click('Ajouter un dépôt');
     fixture.detectChanges();
     fill('fullName', 'acme/new');
@@ -152,7 +169,7 @@ describe('Repositories (parcours fonctionnel)', () => {
     fixture.detectChanges();
     fill('fullName', 'acme/new');
     await submit();
-    click("Copier le secret");
+    click('Copier le secret');
     await settle();
     expect(TestBed.inject(ToastService).toasts().at(-1)?.message).toMatch(/Copie impossible/);
   });

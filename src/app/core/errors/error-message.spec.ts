@@ -10,18 +10,27 @@ describe('toErrorMessage', () => {
   });
 
   it('ne laisse jamais fuiter un message technique', () => {
-    const msg = toErrorMessage({ message: 'duplicate key value violates unique constraint "x"' }, 'Échec.');
+    const msg = toErrorMessage(
+      { message: 'duplicate key value violates unique constraint "x"' },
+      'Échec.',
+    );
     expect(msg).toBe('Échec.');
   });
 
   it('détecte une session expirée', () => {
-    expect(toErrorMessage({ code: 'PGRST301', message: 'JWT expired' }, 'Échec.')).toMatch(/session a expiré/);
+    expect(toErrorMessage({ code: 'PGRST301', message: 'JWT expired' }, 'Échec.')).toMatch(
+      /session a expiré/,
+    );
     expect(toErrorMessage({ status: 401, message: '' }, 'Échec.')).toMatch(/session a expiré/);
   });
 
   it('détecte un refus de droits (RLS)', () => {
-    expect(toErrorMessage({ code: '42501', message: 'permission denied' }, 'Échec.')).toMatch(/droits/);
-    expect(toErrorMessage({ message: 'new row violates row-level security policy' }, 'Échec.')).toMatch(/droits/);
+    expect(toErrorMessage({ code: '42501', message: 'permission denied' }, 'Échec.')).toMatch(
+      /droits/,
+    );
+    expect(
+      toErrorMessage({ message: 'new row violates row-level security policy' }, 'Échec.'),
+    ).toMatch(/droits/);
   });
 
   it('détecte une limitation de débit', () => {
