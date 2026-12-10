@@ -17,6 +17,11 @@ module.exports = defineConfig([
     rules: {
       // Un paramètre préfixé par `_` est volontairement inutilisé (ex. signature d'un faux dans les tests).
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+      // Ni HTML ni CSS dans un fichier .ts : chaque composant utilise `templateUrl` et `styleUrl`.
+      '@angular-eslint/component-max-inline-declarations': [
+        'error',
+        { template: 0, styles: 0, animations: 10000 },
+      ],
       '@angular-eslint/directive-selector': [
         'error',
         {

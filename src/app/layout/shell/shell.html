@@ -1,0 +1,56 @@
+<a class="skip-link" href="#contenu" (click)="skipToContent($event)">Aller au contenu principal</a>
+
+<aside class="sidebar">
+  <a class="brand" routerLink="/app">
+    <span class="logo" aria-hidden="true">◉</span>
+    <strong>GitWatch</strong>
+  </a>
+
+  @if (auth.user(); as current) {
+    <div class="tenant">
+      <span class="label">Espace de travail</span>
+      <span class="name">{{ current.tenantName }}</span>
+    </div>
+  }
+
+  <nav aria-label="Navigation principale">
+    <a routerLink="/app" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+      Dashboard
+      @if (events.stats().unread > 0) {
+        <span class="count" [attr.aria-label]="events.stats().unread + ' non lus'">{{
+          events.stats().unread
+        }}</span>
+      }
+    </a>
+    <a routerLink="/app/repositories" routerLinkActive="active">Dépôts surveillés</a>
+    <a routerLink="/app/settings" routerLinkActive="active">Paramètres</a>
+  </nav>
+
+  @if (auth.user(); as user) {
+    <div class="user">
+      <a
+        routerLink="/app/profile"
+        routerLinkActive="active"
+        class="profile"
+        aria-label="Mon profil"
+      >
+        <span class="avatar" aria-hidden="true">{{ auth.initials() }}</span>
+        <span class="who">
+          <strong>{{ user.displayName }}</strong>
+          <span class="email">{{ user.email }}</span>
+        </span>
+      </a>
+      <button type="button" class="logout" (click)="logout()">Se déconnecter</button>
+    </div>
+  }
+</aside>
+
+<main class="content" id="contenu" tabindex="-1" #main>
+  @if (auth.profileError(); as message) {
+    <p class="alert profile-error" role="alert">
+      <span>{{ message }}</span>
+      <button type="button" class="btn" (click)="auth.refresh()">Réessayer</button>
+    </p>
+  }
+  <router-outlet (activate)="focusMain()" />
+</main>

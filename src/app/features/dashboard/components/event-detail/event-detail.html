@@ -1,0 +1,113 @@
+@if (event(); as e) {
+  <article class="card detail" aria-label="Détail de l'événement" tabindex="-1">
+    <header>
+      <div>
+        <app-badge>{{ typeLabels[e.eventType] }}</app-badge>
+        @if (e.prNumber) {
+          <app-badge>#{{ e.prNumber }}</app-badge>
+        }
+      </div>
+      <button type="button" class="close" aria-label="Fermer le détail" (click)="closed.emit()">
+        <span aria-hidden="true">✕</span>
+      </button>
+    </header>
+
+    <h2>{{ e.title }}</h2>
+
+    <dl class="facts">
+      <div>
+        <dt>Dépôt</dt>
+        <dd>{{ e.repoFullName }}</dd>
+      </div>
+      <div>
+        <dt>Branche</dt>
+        <dd>
+          <code>{{ e.ref }}</code>
+        </dd>
+      </div>
+      <div>
+        <dt>Auteur</dt>
+        <dd>{{ e.author.login }}</dd>
+      </div>
+      <div>
+        <dt>Reçu</dt>
+        <dd>{{ e.receivedAt | date: 'dd/MM/yyyy HH:mm' }} ({{ e.receivedAt | timeAgo }})</dd>
+      </div>
+    </dl>
+
+    @if (e.commitsCount !== undefined) {
+      <div class="metrics">
+        <span
+          ><strong>{{ e.commitsCount }}</strong> commit(s)</span
+        >
+        @if (e.filesChanged !== undefined) {
+          <span
+            ><strong>{{ e.filesChanged }}</strong> fichier(s)</span
+          >
+        }
+        @if (e.additions !== undefined) {
+          <span class="add">+{{ e.additions }}</span>
+          <span class="del">−{{ e.deletions }}</span>
+        }
+      </div>
+    }
+
+    <section class="analysis" aria-label="Analyse IA">
+      <h3>Analyse IA</h3>
+
+      @switch (e.status) {
+        @case ('pending') {
+          <p class="muted">Analyse en cours via N8N…</p>
+        }
+        @case ('failed') {
+          <p class="muted">L'analyse a échoué. Vous pouvez la relancer.</p>
+        }
+        @default {
+          @if (e.analysis; as a) {
+            <div class="row">
+              <app-badge [tone]="a.category">{{ categoryLabels[a.category] }}</app-badge>
+              <app-badge [tone]="a.urgency">Urgence : {{ urgencyLabels[a.urgency] }}</app-badge>
+            </div>
+
+            <p class="summary">{{ a.summary }}</p>
+
+            <div class="row">
+              <span class="muted">Labels proposés :</span>
+              @for (label of a.labels; track label) {
+                <app-badge>{{ label }}</app-badge>
+              }
+            </div>
+
+            <p class="muted small">Modèle : {{ a.model }} · analysé {{ a.createdAt | timeAgo }}</p>
+          }
+        }
+      }
+    </section>
+
+    @if (retryError(); as message) {
+      <p class="retry-error" role="alert">{{ message }}</p>
+    }
+
+    <footer>
+      <a class="btn" [href]="e.url" target="_blank" rel="noopener noreferrer">
+        Ouvrir sur GitHub ↗
+      </a>
+      <button
+        type="button"
+        class="btn"
+        [disabled]="e.status !== 'failed' || retrying()"
+        [title]="e.status === 'failed' ? '' : 'Disponible uniquement pour une analyse en échec'"
+        (click)="retry.emit(e)"
+      >
+        {{ retrying() ? 'Relance en cours…' : "Relancer l'analyse" }}
+      </button>
+      <button type="button" class="btn" (click)="toggleRead.emit(e)">
+        {{ e.read ? 'Marquer non lu' : 'Marquer lu' }}
+      </button>
+    </footer>
+  </article>
+} @else {
+  <div class="card placeholder">
+    <p>Sélectionnez un événement pour voir son analyse.</p>
+  </div>
+}

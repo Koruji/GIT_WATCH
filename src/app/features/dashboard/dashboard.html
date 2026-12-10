@@ -1,0 +1,54 @@
+<header class="head">
+  <div>
+    <h1>Activité des dépôts</h1>
+    <p class="sub">Push, pull requests et branches analysés par l'IA.</p>
+  </div>
+  <div class="actions">
+    <button type="button" class="btn" (click)="svc.markAllRead()">Tout marquer lu</button>
+  </div>
+</header>
+
+@if (svc.error(); as message) {
+  <p class="alert" role="alert">
+    <span>{{ message }}</span>
+    <button type="button" class="btn" (click)="svc.reload()">Réessayer</button>
+  </p>
+}
+
+@if (svc.realtimeDown()) {
+  <p class="alert" role="alert">
+    <span>Les mises à jour en direct sont interrompues : la liste peut être en retard.</span>
+    <button type="button" class="btn" (click)="svc.reload()">Actualiser</button>
+  </p>
+}
+
+<p class="visually-hidden" role="status">
+  {{ svc.filteredEvents().length }} événement(s) affiché(s).
+</p>
+
+<app-stats-cards [stats]="svc.stats()" />
+
+<app-event-filters
+  [filters]="svc.filters()"
+  [repositories]="svc.repositories()"
+  (filtersChange)="svc.patchFilters($event)"
+  (filtersReset)="svc.resetFilters()"
+/>
+
+<div class="split">
+  <app-event-list
+    [events]="svc.filteredEvents()"
+    [loading]="svc.loading()"
+    [totalCount]="svc.stats().total"
+    [selectedId]="svc.selectedEvent()?.id ?? null"
+    (selected)="onSelect($event)"
+  />
+  <app-event-detail
+    [event]="svc.selectedEvent()"
+    (closed)="svc.select(null)"
+    [retrying]="retrying()"
+    [retryError]="retryError()"
+    (toggleRead)="onToggleRead($event)"
+    (retry)="onRetry($event)"
+  />
+</div>

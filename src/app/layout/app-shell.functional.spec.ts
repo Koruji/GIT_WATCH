@@ -11,10 +11,10 @@ import { AuthService } from '../core/services/auth.service';
 import { EventsService } from '../core/services/events.service';
 import { ToastService } from '../core/services/toast.service';
 import { routes } from '../app.routes';
-import { ToastHost } from '../shared/ui/toast-host';
-import { Shell } from './shell';
+import { ToastHost } from '../shared/ui/toast-host/toast-host';
+import { Shell } from './shell/shell';
 
-@Component({ template: '<h1>Page</h1>' })
+@Component({ templateUrl: '../../testing/dummy-page.html' })
 class Dummy {}
 
 describe('Shell (coque applicative)', () => {

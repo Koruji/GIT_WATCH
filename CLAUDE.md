@@ -30,6 +30,8 @@ GitHub ──webhook──────► Gateway ──► N8N ──► LLM / 
 - **Angular 22**, composants standalone, signals / `computed` / `input()` / `output()`, `ChangeDetectionStrategy.OnPush`, `@if/@for/@switch`, routes lazy, guards fonctionnels, formulaires réactifs, zoneless.
 - `@supabase/supabase-js` ; configuration publique dans `src/environments/` (`supabaseUrl`, `supabaseKey` *publishable*, `gatewayUrl`).
 - SCSS avec variables CSS ; thème clair/sombre via `data-theme`, densité via `data-density` sur `<html>`.
+- **Jamais de HTML ni de CSS dans un fichier `.ts`** : chaque composant a ses fichiers `.html` (`templateUrl`) et `.scss` (`styleUrl`) à côté. Vérifié par ESLint.
+- **Un dossier par composant** : `login/login.ts`, `login/login.html`, `login/login.scss`.
 - TypeScript strict. Pas de `any`. Pas de logique métier dans les composants : elle va dans les services.
 - Commandes : `npm install`, `npm start`, `npm run build`, `npm test` (`npx ng test --no-watch` pour un seul passage), `npm run lint` (ESLint), `npm run format` (Prettier).
 - Libellés d'interface et commentaires en **français**.

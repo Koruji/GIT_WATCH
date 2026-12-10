@@ -1,0 +1,64 @@
+<section class="wrap">
+  <header class="head">
+    <h1>Des tarifs simples, qui grandissent avec vous</h1>
+    <p class="sub">
+      Commencez gratuitement, passez à un plan supérieur quand vos dépôts se multiplient.
+    </p>
+  </header>
+
+  <div class="plans">
+    @for (plan of plans; track plan.id) {
+      <article class="card plan" [class.highlight]="plan.highlighted">
+        @if (plan.highlighted) {
+          <span class="ribbon">Le plus choisi</span>
+        }
+        <h2>{{ plan.name }}</h2>
+        <p class="tagline">{{ plan.tagline }}</p>
+        <p class="price">
+          <strong>{{ plan.price }} €</strong>
+          <span>/ mois</span>
+        </p>
+
+        <ul>
+          @for (feature of plan.features; track feature) {
+            <li>
+              <span class="check" aria-hidden="true">✓</span>
+              {{ feature }}
+            </li>
+          }
+        </ul>
+
+        <a
+          class="btn full"
+          [class.primary]="plan.highlighted"
+          routerLink="/signup"
+          [queryParams]="{ plan: plan.id }"
+        >
+          {{ plan.cta }}
+        </a>
+      </article>
+    }
+  </div>
+
+  <p class="foot-note">
+    Tarifs indicatifs, hors taxes. La facturation n'est pas encore active dans cette version.
+  </p>
+
+  <section class="faq" aria-label="Questions fréquentes">
+    <h2>Questions fréquentes</h2>
+    <details class="card">
+      <summary>Quels événements GitHub sont analysés ?</summary>
+      <p>
+        Les push, les pull requests et les créations de branches des dépôts que vous choisissez de
+        surveiller.
+      </p>
+    </details>
+    <details class="card">
+      <summary>Mes données sont-elles isolées de celles des autres clients ?</summary>
+      <p>
+        Oui. Chaque compte dispose de son propre espace de travail et la base de données applique
+        une isolation stricte par client : personne d'autre ne peut lire vos événements.
+      </p>
+    </details>
+  </section>
+</section>

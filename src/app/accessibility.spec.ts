@@ -16,15 +16,15 @@ import { AuthService } from './core/services/auth.service';
 import { GatewayService } from './core/services/gateway.service';
 import { SettingsService } from './core/services/settings.service';
 import { Dashboard } from './features/dashboard/dashboard';
-import { Login } from './features/auth/login';
-import { Signup } from './features/auth/signup';
-import { Landing } from './features/public/landing';
-import { NotFound } from './features/public/not-found';
-import { Pricing } from './features/public/pricing';
+import { Login } from './features/auth/login/login';
+import { Signup } from './features/auth/signup/signup';
+import { Landing } from './features/public/landing/landing';
+import { NotFound } from './features/public/not-found/not-found';
+import { Pricing } from './features/public/pricing/pricing';
 import { Profile } from './features/profile/profile';
 import { Repositories } from './features/repositories/repositories';
 import { Settings } from './features/settings/settings';
-import { ToastHost } from './shared/ui/toast-host';
+import { ToastHost } from './shared/ui/toast-host/toast-host';
 
 /**
  * Contrôle d'accessibilité automatisé (axe-core, règles WCAG 2.x A/AA) de chaque page.
@@ -123,7 +123,7 @@ describe('Accessibilité (axe-core)', () => {
 
   it("témoin : l'audit détecte bien un champ sans étiquette et un bouton sans nom", async () => {
     const bad = document.createElement('div');
-    bad.innerHTML = '<input type="text"><button></button>';
+    bad.append(document.createElement('input'), document.createElement('button'));
     const violations = await audit(bad);
     expect(violations.join('\n')).toMatch(/label|button-name/);
   });

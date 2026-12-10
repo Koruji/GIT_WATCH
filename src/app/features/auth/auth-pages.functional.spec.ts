@@ -4,8 +4,8 @@ import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthService } from '../../core/services/auth.service';
-import { Login } from './login';
-import { Signup } from './signup';
+import { Login } from './login/login';
+import { Signup } from './signup/signup';
 
 const auth = {
   login: vi.fn(),

@@ -1,0 +1,33 @@
+<section class="grid" aria-label="Indicateurs">
+  <article class="card kpi">
+    <span class="label">Événements</span>
+    <strong class="value">{{ stats().total }}</strong>
+  </article>
+  <article class="card kpi">
+    <span class="label">Non lus</span>
+    <strong class="value">{{ stats().unread }}</strong>
+  </article>
+  <article class="card kpi urgent">
+    <span class="label">Urgents (haute / critique)</span>
+    <strong class="value">{{ stats().urgent }}</strong>
+  </article>
+  <article class="card kpi">
+    <span class="label">Analyses en attente / échec</span>
+    <strong class="value">{{ stats().pending }} / {{ stats().failed }}</strong>
+  </article>
+
+  <article class="card breakdown">
+    <span class="label">Répartition par catégorie</span>
+    <ul>
+      @for (row of rows(); track row.category) {
+        <li>
+          <span class="cat">{{ row.label }}</span>
+          <span class="bar" role="img" [attr.aria-label]="row.label + ' : ' + row.count">
+            <span class="fill" [style.width.%]="row.percent"></span>
+          </span>
+          <span class="n">{{ row.count }}</span>
+        </li>
+      }
+    </ul>
+  </article>
+</section>

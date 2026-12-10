@@ -1,0 +1,66 @@
+<form class="filters card" (submit)="$event.preventDefault()" role="search">
+  <label class="field search">
+    <span class="visually-hidden">Rechercher</span>
+    <input
+      type="search"
+      placeholder="Rechercher (titre, branche, auteur, label…)"
+      [value]="filters().search"
+      (input)="filtersChange.emit({ search: valueOf($event) })"
+    />
+  </label>
+
+  <label class="field">
+    <span>Dépôt</span>
+    <select (change)="filtersChange.emit({ repoId: valueOf($event) || null })">
+      <option value="" [selected]="!filters().repoId">Tous</option>
+      @for (repo of repositories(); track repo.id) {
+        <option [value]="repo.id" [selected]="filters().repoId === repo.id">
+          {{ repo.fullName }}
+        </option>
+      }
+    </select>
+  </label>
+
+  <label class="field">
+    <span>Événement</span>
+    <select (change)="filtersChange.emit({ eventType: asType(valueOf($event)) })">
+      <option value="" [selected]="!filters().eventType">Tous</option>
+      @for (t of eventTypes; track t) {
+        <option [value]="t" [selected]="filters().eventType === t">{{ typeLabels[t] }}</option>
+      }
+    </select>
+  </label>
+
+  <label class="field">
+    <span>Catégorie</span>
+    <select (change)="filtersChange.emit({ category: asCategory(valueOf($event)) })">
+      <option value="" [selected]="!filters().category">Toutes</option>
+      @for (c of categories; track c) {
+        <option [value]="c" [selected]="filters().category === c">
+          {{ categoryLabels[c] }}
+        </option>
+      }
+    </select>
+  </label>
+
+  <label class="field">
+    <span>Urgence</span>
+    <select (change)="filtersChange.emit({ urgency: asUrgency(valueOf($event)) })">
+      <option value="" [selected]="!filters().urgency">Toutes</option>
+      @for (u of urgencies; track u) {
+        <option [value]="u" [selected]="filters().urgency === u">{{ urgencyLabels[u] }}</option>
+      }
+    </select>
+  </label>
+
+  <label class="check">
+    <input
+      type="checkbox"
+      [checked]="filters().unreadOnly"
+      (change)="filtersChange.emit({ unreadOnly: checkedOf($event) })"
+    />
+    Non lus
+  </label>
+
+  <button type="button" class="btn" (click)="filtersReset.emit()">Réinitialiser</button>
+</form>
